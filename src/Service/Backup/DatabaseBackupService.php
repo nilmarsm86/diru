@@ -45,6 +45,18 @@ final class DatabaseBackupService
     }
 
     /**
+     * Comprueba que la DB candidata tiene un esquema compatible con la activa.
+     * Falla ANTES de tocar nada, para poder abortar limpiamente.
+     */
+    public function assertCompatibleWith(string $candidateDbPath): void
+    {
+        $this->schemaChecker->assertCompatible(
+            currentDbPath: $this->getDatabasePath(),
+            candidateDbPath: $candidateDbPath,
+        );
+    }
+
+    /**
      * Reemplaza la base de datos actual con la subida por el usuario.
      * Ante cualquier fallo, restaura automáticamente el backup.
      */
@@ -80,7 +92,41 @@ final class DatabaseBackupService
         // Opcional: borrar el backup tras éxito. Recomiendo conservarlo por seguridad.
     }
 
-    private function getDatabasePath(): string
+    /**
+     * Reemplaza la base de datos actual con la indicada por ruta.
+     * Ante cualquier fallo, restaura automáticamente el backup.
+     */
+    public function replaceWithFile(string $sourcePath, bool $force = false): void
+    {
+        $this->assertFileIsValidSqlite($sourcePath);
+        $this->assertIntegrity($sourcePath);
+
+        if (!$force) {
+            $this->schemaChecker->assertCompatible(
+                currentDbPath: $this->getDatabasePath(),
+                candidateDbPath: $sourcePath,
+            );
+        }
+
+        $targetPath = $this->getDatabasePath();
+        $backupPath = $targetPath.self::BACKUP_SUFFIX;
+
+        // Cerramos conexión para liberar el archivo (SQLite bloquea en Windows).
+        $this->connection->close();
+
+        // Backup del actual ANTES de tocar nada.
+        $this->filesystem->copy($targetPath, $backupPath, overwriteNewerFiles: true);
+
+        try {
+            $this->removeAuxiliaryFiles($targetPath);
+            $this->filesystem->copy($sourcePath, $targetPath, overwriteNewerFiles: true);
+        } catch (\Throwable $e) {
+            $this->rollback($backupPath, $targetPath);
+            throw new DatabaseBackupException('Error al importar la base de datos: '.$e->getMessage(), previous: $e);
+        }
+    }
+
+    public function getDatabasePath(): string
     {
         /**
          * @var array<string> $params
@@ -124,7 +170,37 @@ final class DatabaseBackupService
         }
     }
 
+    public function assertFileIsValidSqlite(string $path): void
+    {
+        $handle = @fopen($path, 'rb');
+        if (false === $handle) {
+            throw new DatabaseBackupException('No se pudo leer el archivo SQLite.');
+        }
+
+        $header = fread($handle, 16);
+        fclose($handle);
+
+        if (self::SQLITE_MAGIC_HEADER !== $header) {
+            throw new DatabaseBackupException('El archivo no es una base de datos SQLite válida.');
+        }
+    }
+
     private function assertUploadIntegrity(string $path): void
+    {
+        try {
+            $pdo = new \PDO('sqlite:'.$path, options: [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+            $stmt = $pdo->query('PRAGMA integrity_check');
+            $result = (false !== $stmt) ? $stmt->fetchColumn() : '';
+        } catch (\PDOException $e) {
+            throw new DatabaseBackupException('La configuración no puede ser verificada: '.$e->getMessage());
+        }
+
+        if ('ok' !== $result) {
+            throw new DatabaseBackupException('La configuración subida está corrupta: '.$result);
+        }
+    }
+
+    public function assertIntegrity(string $path): void
     {
         try {
             $pdo = new \PDO('sqlite:'.$path, options: [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);

@@ -23,25 +23,26 @@ final class DatabaseImportType extends AbstractType
     {
         $builder
             ->add('database', FileType::class, [
-                'label' => 'Archivo de salva (*.sqlite, *.db):',
+                'label' => 'Archivo de salva (*.zip):',
                 'mapped' => false,
                 'required' => true,
                 'attr' => [
-                    'accept' => '.sqlite,.db',
+                    'accept' => '.zip',
                 ],
                 'constraints' => [
                     new NotNull(message: 'Debes seleccionar un archivo de salva.'),
                     new File(
-                        maxSize: '200M',
+                        maxSize: '1024M',
                         mimeTypes: [
-                            'application/x-sqlite3',
-                            'application/vnd.sqlite3',
-                            'application/octet-stream', // SQLite suele venir así
+                            'application/zip',
+                            'application/x-zip-compressed',
+                            'multipart/x-zip',
+                            'application/octet-stream', // algunos navegadores no envían el MIME correcto
                         ],
-                        mimeTypesMessage: 'El archivo debe ser una salva correcta.',
+                        mimeTypesMessage: 'El archivo debe ser un ZIP válido.',
                     ),
                 ],
-                'help' => 'Archivos *.sqlite, *.db',
+                'help' => 'Archivos *.zip',
             ]);
     }
 

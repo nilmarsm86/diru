@@ -15,6 +15,7 @@ final class DeleteForm extends AbstractController
     public string $icon;
     public string $label = '';
     public bool $active = true;
+    public bool $inModal = false;
     public string $cssClass = 'btn-danger';
     public string $extra = '';
 }

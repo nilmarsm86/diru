@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Enums\ProjectState;
 use App\Entity\Enums\ProjectType;
+use App\Entity\Planner;
 use App\Entity\Project;
 use App\Repository\Interfaces\FilterInterface;
 use App\Repository\Traits\PaginateTrait;
@@ -58,11 +59,32 @@ class ProjectRepository extends ServiceEntityRepository implements FilterInterfa
     /**
      * @return Paginator<mixed>
      */
-    public function findProjects(string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $type = '', string $state = ''): Paginator
+    public function findProjects(string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $type = '', string $state = '', string $email = ''): Paginator
     {
         $builder = $this->createQueryBuilder('p')->select(['p', 'i'])
-            ->innerJoin('p.investment', 'i');
-        //            ->innerJoin('p.contract', 'c');
+            ->innerJoin('p.investment', 'i')
+            ->innerJoin('p.client', 'c');
+        if ('' !== $email) {
+            $builder->where('c.email = :email')->setParameter(':email', $email);
+        }
+        $this->addType($builder, $type);
+        $this->addState($builder, $state);
+        $this->addFilter($builder, $filter, false);
+        $query = $builder->orderBy('p.name', \SortDirection::Ascending)->getQuery();
+
+        return $this->paginate($query, $page, $amountPerPage);
+    }
+
+    /**
+     * @return Paginator<mixed>
+     */
+    public function findProjectsByPlanner(?Planner $planner, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $type = '', string $state = ''): Paginator
+    {
+        $builder = $this->createQueryBuilder('p')->select(['p', 'i'])
+            ->innerJoin('p.investment', 'i')
+            ->innerJoin('p.plannersProjects', 'pp');
+        $builder->andWhere('pp.planner = :planner')->setParameter(':planner', $planner);
+
         $this->addType($builder, $type);
         $this->addState($builder, $state);
         $this->addFilter($builder, $filter, false);

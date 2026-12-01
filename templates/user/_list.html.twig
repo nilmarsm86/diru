@@ -53,16 +53,16 @@
                                             {{ stimulus_action('user-role', 'onChangeState', 'change') }}
                                             role="switch"
                                             {% if user.isActive() %}checked{% endif %}
-                                    {% if user.isActive() %}data-bs-toggle="modal" data-bs-target="#change-user-{{ app.user.id }}"{% endif%}
+                                    {% if user.isActive() %}data-bs-toggle="modal" data-bs-target="#change-user-{{ user.id }}"{% endif%}
                                         >
                                     </div>
                                     {% if user.isActive() %}
                                         {% component 'Modal:Confirm' with  {
                                             title: 'Confirmar',
-                                            id: 'change-user-'~app.user.id,
+                                            id: 'change-user-'~user.id,
                                             question: 'Está seguro que desea desactivar el usuario?',
                                             href: 'null',
-                                            render: '<button data-action="click->user-role#onChange2" data-switch="#change-user-'~app.user.id~'" class="btn btn-danger" data-bs-dismiss="modal" style="padding-left: 12px;padding-right: 12px">Aceptar</button>'
+                                            render: '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="padding-left: 12px;padding-right: 12px">Cancelar</button><button data-action="click->user-role#onChange2" data-switch="#change-user-'~user.id~'" class="btn btn-danger" data-bs-dismiss="modal" style="padding-left: 12px;padding-right: 12px">Aceptar</button>'
                                         } %}
                                         {% endcomponent %}
                                     {% endif%}

@@ -17,54 +17,68 @@
                     label: 'Inicio',
                 }) }}
 
-                {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
                     {{ component('nav:nav-item', {
                         title: 'Ubicaciones',
                         target: 'locations-collapse',
                         items: [
-                            {link: 'app_country_index', icon: 'icon-park-outline:international', label: 'Paises', base:'app_country_'},
-                            {link: 'app_city_index', icon: 'icon-park:local', label: 'Ciudades', base:'app_city_'},
-                            {link: 'app_province_index', icon: 'ic:outline-place', label: 'Provincias', base:'app_province_'},
-                            {link: 'app_municipality_index', icon: 'stash:pin-place', label: 'Municipios', base:'app_municipality_'},
-                            {link: 'app_location_zone_index', icon: 'bi:pin-map', label: 'Zona de ubicación', base:'app_location_zone_'},
+                            is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_country_index', icon: 'icon-park-outline:international', label: 'Paises', base:'app_country_'} : null,
+                            is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_city_index', icon: 'icon-park:local', label: 'Ciudades', base:'app_city_'} : null,
+                            is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_province_index', icon: 'ic:outline-place', label: 'Provincias', base:'app_province_'} : null,
+                            is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_municipality_index', icon: 'stash:pin-place', label: 'Municipios', base:'app_municipality_'} : null,
+                            is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) ? {link: 'app_location_zone_index', icon: 'bi:pin-map', label: 'Zona de ubicación', base:'app_location_zone_'} : null,
 
                         ]
                     }) }}
                 {% endif %}
-                {{ component('nav:nav-item', {
-                    title: 'Organizaciones',
-                    target: 'places-collapse',
-                    items: [
-                        {link: 'app_organism_index', icon: 'bi:list-check', label: 'Organismos', base:'app_organism_'},
-                        {link: 'app_corporate_entity_index', icon: 'bi:building', label: 'Entidades', base:'app_corporate_entity_'},
-                    ]
-                }) }}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                    {{ component('nav:nav-item', {
+                        title: 'Organizaciones',
+                        target: 'places-collapse',
+                        items: [
+                            {link: 'app_organism_index', icon: 'bi:list-check', label: 'Organismos', base:'app_organism_'},
+                            {link: 'app_corporate_entity_index', icon: 'bi:building', label: 'Entidades', base:'app_corporate_entity_'},
+                        ]
+                    }) }}
+                {% endif %}
                 {#                {link: 'app_constructor_index', icon: 'uil:constructor', label: 'Constructoras'}, #}
-                {{ component('nav:nav-item', {
-                    title: 'Subsistemas',
-                    target: 'subsystem-collapse',
-                    items: [
-                        {link: 'app_subsystem_type_index', icon: 'mingcute:paper-2-line', label: 'Tipos', base:'app_subsystem_type_'},
-                        {link: 'app_subsystem_sub_type_index', icon: 'lets-icons:paper', label: 'Subtipos', base:'app_subsystem_sub_type_'},
-                    ]
-                }) }}
-                {{ component('nav:nav-item', {
-                    title: 'Regulaciones urbanas',
-                    target: 'regulation-collapse',
-                    items: [
-                        {link: 'app_urban_regulation_type_index', icon: 'mingcute:paper-2-line', label: 'Tipos de Reg.', base:'app_urban_regulation_type_'},
-                        {link: 'app_urban_regulation_index', icon: 'lets-icons:paper', label: 'Reg. urbanas', base:'app_urban_regulation_'},
-                    ]
-                }) }}
-                {{ component('nav:nav-item', {
-                    title: 'Edificación',
-                    target: 'edification-collapse',
-                    items: [
-                        {link: 'app_network_connection_index', icon: 'icon-park-outline:rectangular-circular-connection', label: 'Conexiones de red', base:'app_network_connection_'},
-                        {link: 'app_constructive_action_index', icon: 'mdi:construction-outline', label: 'Acc. Constructivas', base:'app_constructive_action_'},
-                        {link: 'app_constructive_system_index', icon: 'roentgen:building-construction', label: 'Sistema Constructivo', base:'app_constructive_system_'},
-                    ]
-                }) }}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                    {{ component('nav:nav-item', {
+                        title: 'Subsistemas',
+                        target: 'subsystem-collapse',
+                        items: [
+                            {link: 'app_subsystem_type_index', icon: 'mingcute:paper-2-line', label: 'Tipos', base:'app_subsystem_type_'},
+                            {link: 'app_subsystem_sub_type_index', icon: 'lets-icons:paper', label: 'Subtipos', base:'app_subsystem_sub_type_'},
+                        ]
+                    }) }}
+                {% endif %}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                    {{ component('nav:nav-item', {
+                        title: 'Regulaciones urbanas',
+                        target: 'regulation-collapse',
+                        items: [
+                            {link: 'app_urban_regulation_type_index', icon: 'mingcute:paper-2-line', label: 'Tipos de Reg.', base:'app_urban_regulation_type_'},
+                            {link: 'app_urban_regulation_index', icon: 'lets-icons:paper', label: 'Reg. urbanas', base:'app_urban_regulation_'},
+                        ]
+                    }) }}
+                {% endif %}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
+                    {{ component('nav:nav-item', {
+                        title: 'Edificación',
+                        target: 'edification-collapse',
+                        items: [
+                            {link: 'app_network_connection_index', icon: 'icon-park-outline:rectangular-circular-connection', label: 'Conexiones de red', base:'app_network_connection_'},
+                            {link: 'app_constructive_action_index', icon: 'mdi:construction-outline', label: 'Acc. Constructivas', base:'app_constructive_action_'},
+                            {link: 'app_constructive_system_index', icon: 'roentgen:building-construction', label: 'Sistema Constructivo', base:'app_constructive_system_'},
+                        ]
+                    }) }}
+                {% endif %}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
                 {{ component('nav:nav-item', {
                     title: 'Otros',
                     target: 'other-collapse',
@@ -74,6 +88,9 @@
                         {link: 'app_separate_concept_index', icon: 'arcticons:breakdowntimer', label: 'Partida de presupuesto', base:'app_separate_concept_'},
                     ]
                 }) }}
+                {% endif %}
+
+                {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
                 {{ component('nav:nav-item', {
                     title: 'Históricos',
                     target: 'history-collapse',
@@ -85,15 +102,17 @@
                         {link: 'app_historical_ite_building', icon: 'hugeicons:transaction-history', label: 'ITE Obra', base:'app_historical_ite_building'},
                     ]
                 }) }}
+                {% endif %}
+
                 {{ component('nav:nav-item', {
                     title: 'Referencias ITE',
                     target: 'reference-collapse',
                     items: [
-                        {link: 'ite_upload_index', icon: 'bi:upload', label: 'Importar', base:'ite_upload_index'},
+                        is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'ite_upload_index', icon: 'bi:upload', label: 'Importar', base:'ite_upload_index'} : null,
                         {link: 'app_ite_national', icon: 'icon-park-outline:local', label: 'Nacionales', base:'app_ite_national'},
                         {link: 'app_ite_international', icon: 'streamline-freehand:currency-international-currency', label: 'Internacionales', base:'app_ite_international'},
-                        {link: 'app_ite_source_index', icon: 'fluent-mdl2:source', label: 'Fuentes', base:'app_ite_source_index'},
-                        {link: 'app_ite_project_type_index', icon: 'oi:project', label: 'Tipo de proyecto', base:'app_ite_project_type_index'},
+                        is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_ite_source_index', icon: 'fluent-mdl2:source', label: 'Fuentes', base:'app_ite_source_index'} : null,
+                        is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) ? {link: 'app_ite_project_type_index', icon: 'oi:project', label: 'Tipo de proyecto', base:'app_ite_project_type_index'} : null,
                     ]
                 }) }}
                 {{ component('nav:nav-link', {

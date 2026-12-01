@@ -5,12 +5,14 @@
         data-bs-theme="light"
         style="background-color: var(--bs-body-bg);margin-left: 15px !important;margin-right: 15px !important;">
         {% for item in items %}
+            {% if item is not null %}
             {{ component('nav:dropdown-item', {
                 link: item.link,
                 icon: item.icon,
                 label: item.label,
                 base: item.base
             }) }}
+            {% endif %}
         {% endfor %}
     </ul>
 </div>

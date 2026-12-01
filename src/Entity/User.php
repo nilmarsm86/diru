@@ -247,7 +247,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function isSuperAdmin(): bool
     {
-        return in_array(Role::ROLE_SUPER_ADMIN, $this->getRoles(), true);
+        //        return in_array(Role::ROLE_SUPER_ADMIN, $this->getRoles(), true);
+        return $this->itIs(Role::ROLE_SUPER_ADMIN);
     }
 
     /**
@@ -255,27 +256,41 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function isAdmin(): bool
     {
-        return in_array(Role::ROLE_ADMIN, $this->getRoles(), true);
+        if (!$this->isSuperAdmin()) {
+            return $this->itIs(Role::ROLE_ADMIN);
+        }
+
+        return true;
     }
 
     public function isDraftsman(): bool
     {
-        return in_array(Role::ROLE_DRAFTSMAN, $this->getRoles(), true);
+        return $this->itIs(Role::ROLE_DRAFTSMAN);
     }
 
     public function isClient(): bool
     {
-        return in_array(Role::ROLE_CLIENT, $this->getRoles(), true);
+        return $this->itIs(Role::ROLE_CLIENT);
     }
 
     public function isDirector(): bool
     {
-        return in_array(Role::ROLE_DIRECTOR, $this->getRoles(), true);
+        return $this->itIs(Role::ROLE_DIRECTOR);
     }
 
     public function isInvestor(): bool
     {
-        return in_array(Role::ROLE_INVESTOR, $this->getRoles(), true);
+        return $this->itIs(Role::ROLE_INVESTOR);
+    }
+
+    public function isPlanner(): bool
+    {
+        return $this->itIs(Role::ROLE_PLANNER);
+    }
+
+    private function itIs(string $role): bool
+    {
+        return $role === array_last($this->getRoles());
     }
 
     public function getHightRole(): string

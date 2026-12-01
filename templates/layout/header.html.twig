@@ -38,12 +38,12 @@
                             <span class="d-md-invisible">Inicio</span>
                         </a>
                     </li>
-{#                    <li class="nav-item dropdown">#}
-{#                        <a class="nav-link" href="{{ path('app_project_index') }}">#}
-{#                            {{ ux_icon('bi:table', {class:'bi'}) }}#}
-{#                            <span class="d-md-invisible">Proyectos</span>#}
-{#                        </a>#}
-{#                    </li>#}
+                    {#                    <li class="nav-item dropdown"> #}
+                    {#                        <a class="nav-link" href="{{ path('app_project_index') }}"> #}
+                    {#                            {{ ux_icon('bi:table', {class:'bi'}) }} #}
+                    {#                            <span class="d-md-invisible">Proyectos</span> #}
+                    {#                        </a> #}
+                    {#                    </li> #}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                            aria-expanded="false">
@@ -51,13 +51,15 @@
                             <span class="d-md-invisible">Proyectos</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item {{ activeLink('app_project_new') }}"
-                                   href="{{ path('app_project_new') }}">
-                                    {{ ux_icon('bi:plus-lg', {class:'bi'}) }}
-                                    Nuevo proyecto
-                                </a>
-                            </li>
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                                <li>
+                                    <a class="dropdown-item {{ activeLink('app_project_new') }}"
+                                       href="{{ path('app_project_new') }}">
+                                        {{ ux_icon('bi:plus-lg', {class:'bi'}) }}
+                                        Nuevo proyecto
+                                    </a>
+                                </li>
+                            {% endif %}
                             <li>
                                 <a class="dropdown-item {{ activeLink('app_project_index') }}"
                                    href="{{ path('app_project_index') }}">
@@ -67,43 +69,48 @@
                             </li>
                         </ul>
                     </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            {{ ux_icon('fa:users', {class:'bi'}) }}
-                            <span class="d-md-invisible">Clientes</span>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item {{ activeLink('app_individual_client_index') }}"
-                                   href="{{ path('app_individual_client_index') }}">
-                                    {{ ux_icon('fa:user', {class:'bi'}) }}
-                                    Persona natural
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item {{ activeLink('app_enterprise_client_index') }}"
-                                   href="{{ path('app_enterprise_client_index') }}">
-                                    {{ ux_icon('fa:users', {class:'bi'}) }}
-                                    Cliente entidades
-                                </a>
-                            </li>
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a class="dropdown-item {{ activeLink('app_person_index') }}"
-                                   href="{{ path('app_representative_index') }}">
-                                    {{ ux_icon('bi:person-vcard-fill', {class:'bi'}) }}
-                                    Representantes
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link" href="{{ path('app_investment_index') }}">
-                            {{ ux_icon('bi:table', {class:'bi'}) }}
-                            <span class="d-md-invisible">Inversiones</span>
-                        </a>
-                    </li>
+                    {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                               aria-expanded="false">
+                                {{ ux_icon('fa:users', {class:'bi'}) }}
+                                <span class="d-md-invisible">Clientes</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item {{ activeLink('app_individual_client_index') }}"
+                                       href="{{ path('app_individual_client_index') }}">
+                                        {{ ux_icon('fa:user', {class:'bi'}) }}
+                                        Persona natural
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item {{ activeLink('app_enterprise_client_index') }}"
+                                       href="{{ path('app_enterprise_client_index') }}">
+                                        {{ ux_icon('fa:users', {class:'bi'}) }}
+                                        Cliente entidades
+                                    </a>
+                                </li>
+                                <li class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item {{ activeLink('app_person_index') }}"
+                                       href="{{ path('app_representative_index') }}">
+                                        {{ ux_icon('bi:person-vcard-fill', {class:'bi'}) }}
+                                        Representantes
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% endif %}
+
+                    {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link" href="{{ path('app_investment_index') }}">
+                                {{ ux_icon('bi:table', {class:'bi'}) }}
+                                <span class="d-md-invisible">Inversiones</span>
+                            </a>
+                        </li>
+                    {% endif %}
 
                     <li class="nav-item">
                         <a class="nav-link" href="{{ path('user_profile') }}">
@@ -112,11 +119,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
-{#                        <a class="nav-link" href="{{ path('app_logout') }}"#}
-{#                           onclick="return confirm('{{ 'sign.out.question'|trans({}, 'security') }}')">#}
-{#                            {{ ux_icon('fa:sign-out', {class:'bi'}) }}#}
-{#                            <span class="d-md-invisible">{{ 'sign.out'|trans({}, 'security') }}</span>#}
-{#                        </a>#}
+                        {#                        <a class="nav-link" href="{{ path('app_logout') }}" #}
+                        {#                           onclick="return confirm('{{ 'sign.out.question'|trans({}, 'security') }}')"> #}
+                        {#                            {{ ux_icon('fa:sign-out', {class:'bi'}) }} #}
+                        {#                            <span class="d-md-invisible">{{ 'sign.out'|trans({}, 'security') }}</span> #}
+                        {#                        </a> #}
 
                         <a class="nav-link btn btn-link" data-bs-toggle="modal" data-bs-target="#logout">
                             {{ ux_icon('fa:sign-out', {class:'bi'}) }}

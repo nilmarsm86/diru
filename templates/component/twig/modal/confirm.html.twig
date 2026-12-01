@@ -19,10 +19,10 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" {{ stimulusAction('twig/modal/modal', 'close') }} style="padding-left: 12px;padding-right: 12px">Cancelar</button>
                 {% if render is not null %}
                     {{ render|raw }}
                 {% else %}
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="padding-left: 12px;padding-right: 12px">Cancelar</button>
                     <a class="btn btn-primary" href="{{ href }}">Aceptar</a>
                 {% endif %}
             </div>

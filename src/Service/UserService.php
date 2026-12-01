@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\DTO\ProfilePasswordForm;
+use App\Entity\Planner;
 use App\Entity\Role;
 use App\Entity\User;
 use App\Form\ProfileFullNameType;
@@ -50,6 +51,19 @@ readonly class UserService
 
             assert($role instanceof Role);
             $user->addRole($role);
+            /*if (Role::ROLE_PLANNER === $role->getName()) {
+                $carne = $user->getPerson()->getIdentificationNumber();
+                $user->getPerson()->setIdentificationNumber(00000000000);
+
+                $person = new Planner();
+                $person->setName($user->getPerson()->getName());
+                $person->setIdentificationNumber($carne);
+                $person->setLastname($user->getPerson()->getLastname());
+                $person->setPassport($user->getPerson()->getPassport());
+
+                $user->setPerson($person);
+            }*/
+
             $this->userRepository->save($user, true);
 
             return [$user, $role, 'text-bg-success', '', new Response()];

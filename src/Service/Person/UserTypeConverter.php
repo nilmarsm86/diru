@@ -402,4 +402,64 @@ class UserTypeConverter
             throw $e;
         }
     }
+
+    public function draftsmanDiscr(Person $person): User
+    {
+        $id = $person->getId();
+        if (null === $id) {
+            throw new \InvalidArgumentException('El Planner debe estar persistido (tener id).');
+        }
+
+        $meta = $this->em->getClassMetadata(Person::class);
+        $draftsmanTable = $this->em->getClassMetadata(Draftsman::class)->getTableName();
+
+        /** @var string $discrColumn */
+        $discrColumn = $meta->discriminatorColumn['name'] ?? 'discr';
+
+        $discrValueForDraftsman = array_search(Draftsman::class, $meta->discriminatorMap, true);
+        if (false === $discrValueForDraftsman) {
+            throw new \RuntimeException('Draftsman no está en el DiscriminatorMap de Person.');
+        }
+
+        $conn = $this->em->getConnection();
+
+        $parentTable = $meta->getTableName();
+        $conn->beginTransaction();
+        try {
+            // 1. Cambiar el discriminator en la tabla padre
+            $conn->update(
+                $parentTable,
+                [$discrColumn => $discrValueForDraftsman],
+                ['id' => $id]
+            );
+
+            // 3. Insertar fila en la tabla hija Draftsman (solo con el id)
+            $draftsmanData = ['id' => $id];
+            $conn->insert($draftsmanTable, $draftsmanData);
+
+            // 4. Limpiar el UnitOfWork. Si no haces clear(), Doctrine sigue viendo los datos viejos.
+            $this->em->clear();
+
+            // 5. Recargar como User
+            /** @var Person|null $person */
+            $person = $this->em->find(Person::class, $id);
+
+            if (!$person instanceof Person) {
+                throw new \RuntimeException('No se pudo recargar la entidad Person.');
+            }
+
+            $user = $this->em->getRepository(User::class)->findOneBy(['person' => $person]);
+            if (!$user instanceof User) {
+                throw new \RuntimeException('No se pudo recargar la entidad User.');
+            }
+
+            $this->em->flush();
+            $conn->commit();
+
+            return $user;
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    }
 }

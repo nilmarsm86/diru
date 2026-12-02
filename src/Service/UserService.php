@@ -51,16 +51,19 @@ readonly class UserService
                 throw new AccessDeniedException('Usuario no autenticado');
             }
 
-            //            assert($role instanceof Role);
             /** @var Person $person */
             $person = $user->getPerson();
 
             if (Role::ROLE_PLANNER === $role?->getName()) {
                 if ($user->isClient()) {
                     $user = $this->userTypeConverter->userToPlanner($user);
-                } else {
-                    $user = $this->userTypeConverter->userToDraftsman($user);
                 }
+                /*if(!$user->isPlanner()){
+                    $user = $this->userTypeConverter->draftsmanDiscr($person);
+                }else{
+                    $user = $this->userTypeConverter->userToDraftsman($user);
+                }*/
+
                 $role = $this->roleRepository->find($request->request->get('role'));
             }
 
@@ -83,9 +86,19 @@ readonly class UserService
                     if (null !== $rol) {
                         $user->addRole($rol);
                     }
-                } else {
+                }
+
+                if ($user->isPlanner()) {
+                    $user = $this->userTypeConverter->plannerToDraftsman($person);
+                    $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+                    if (null !== $rol) {
+                        $user->addRole($rol);
+                    }
+                }
+
+                if (!$user->isClient() && !$user->isPlanner()) {
                     if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
-                        $user = $this->userTypeConverter->plannerToDraftsman($person);
+                        $this->userTypeConverter->draftsmanDiscr($person);
                         // aqui le pongo el discrimitator de draftsman nada mas
                         $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
                         if (null !== $rol) {

@@ -3,13 +3,14 @@
 namespace App\Service;
 
 use App\DTO\ProfilePasswordForm;
-use App\Entity\Planner;
+use App\Entity\Person;
 use App\Entity\Role;
 use App\Entity\User;
 use App\Form\ProfileFullNameType;
 use App\Form\ProfilePasswordType;
 use App\Repository\RoleRepository;
 use App\Repository\UserRepository;
+use App\Service\Person\UserTypeConverter;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Form;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -31,6 +32,7 @@ readonly class UserService
         private FormFactoryInterface $formFactory,
         private Security $security,
         private UserPasswordHasherInterface $userPasswordHasher,
+        private UserTypeConverter $userTypeConverter,
     ) {
     }
 
@@ -49,20 +51,54 @@ readonly class UserService
                 throw new AccessDeniedException('Usuario no autenticado');
             }
 
+            //            assert($role instanceof Role);
+            /** @var Person $person */
+            $person = $user->getPerson();
+
+            if (Role::ROLE_PLANNER === $role?->getName()) {
+                if ($user->isClient()) {
+                    $user = $this->userTypeConverter->userToPlanner($user);
+                } else {
+                    $user = $this->userTypeConverter->userToDraftsman($user);
+                }
+                $role = $this->roleRepository->find($request->request->get('role'));
+            }
+
+            if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
+                if ($user->isClient()) {
+                    $user = $this->userTypeConverter->userToDraftsman($user);
+                }
+
+                if ($user->isPlanner()) {
+                    $user = $this->userTypeConverter->plannerToDraftsman($person);
+                }
+
+                $role = $this->roleRepository->find($request->request->get('role'));
+            }
+
+            if (in_array($role?->getName(), [Role::ROLE_INVESTOR, Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
+                if ($user->isClient()) {
+                    $user = $this->userTypeConverter->userToDraftsman($user);
+                    $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+                    if (null !== $rol) {
+                        $user->addRole($rol);
+                    }
+                } else {
+                    if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
+                        $user = $this->userTypeConverter->plannerToDraftsman($person);
+                        // aqui le pongo el discrimitator de draftsman nada mas
+                        $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+                        if (null !== $rol) {
+                            $user->addRole($rol);
+                        }
+                    }
+                }
+
+                $role = $this->roleRepository->find($request->request->get('role'));
+            }
+
             assert($role instanceof Role);
             $user->addRole($role);
-            /*if (Role::ROLE_PLANNER === $role->getName()) {
-                $carne = $user->getPerson()->getIdentificationNumber();
-                $user->getPerson()->setIdentificationNumber(00000000000);
-
-                $person = new Planner();
-                $person->setName($user->getPerson()->getName());
-                $person->setIdentificationNumber($carne);
-                $person->setLastname($user->getPerson()->getLastname());
-                $person->setPassport($user->getPerson()->getPassport());
-
-                $user->setPerson($person);
-            }*/
 
             $this->userRepository->save($user, true);
 
@@ -85,6 +121,31 @@ readonly class UserService
         try {
             if (!$user instanceof User) {
                 throw new AccessDeniedException('Usuario no autenticado');
+            }
+
+            //            assert($role instanceof Role);
+            /** @var Person $person */
+            $person = $user->getPerson();
+
+            if (Role::ROLE_PLANNER === $role?->getName()) {
+                if ($user->isPlanner()) {
+                    $user = $this->userTypeConverter->plannerToUser($person);
+                }
+
+                $role = $this->roleRepository->find($request->request->get('role'));
+            }
+
+            /*if (Role::ROLE_DRAFTSMAN === $role->getName() && $user->isDraftsman()) {
+                $user = $this->userTypeConverter->draftsmanToUser($user->getPerson());
+                $role = $this->roleRepository->find($request->request->get('role'));
+            }*/
+
+            if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
+                if ($user->isDraftsman()) {
+                    $user = $this->userTypeConverter->draftsmanToPlanner($person);
+                }
+
+                $role = $this->roleRepository->find($request->request->get('role'));
             }
 
             assert($role instanceof Role);

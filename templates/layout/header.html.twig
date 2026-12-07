@@ -51,7 +51,7 @@
                             <span class="d-md-invisible">Proyectos</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            {% if is_granted(constant('App\\Entity\\Role::ROLE_DRAFTSMAN')) %}
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
                                 <li>
                                     <a class="dropdown-item {{ activeLink('app_project_new') }}"
                                        href="{{ path('app_project_new') }}">

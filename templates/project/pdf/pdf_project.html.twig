@@ -9,6 +9,16 @@
             <br>
             <strong>Filtrado por:</strong> {{ filter }}
         {% endif %}
+
+        {% if type %}
+            <br>
+            <strong>Tipo:</strong> {{ type }}
+        {% endif %}
+
+        {% if state %}
+            <br>
+            <strong>Estado:</strong> {{ state }}
+        {% endif %}
     </div>
     <br>
     <table>
@@ -17,7 +27,7 @@
             {% block data %}{% endblock %}
         {% else %}
             <tr>
-                <td colspan="{{ colspan|default(6) }}">No se encontraron projectos.</td>
+                <td colspan="{{ colspan|default(6) }}">No se encontraron proyectos.</td>
             </tr>
         {% endfor %}
     </table>

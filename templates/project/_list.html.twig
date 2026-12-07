@@ -27,7 +27,9 @@
                 options:states
             }) }}
 
-            {{ tableActionButton3(path('app_project_new'), 'bi:plus-lg', 'Nuevo', 'Nuevo proyecto', stimulusAction('twig/card/card', 'newElement:prevent', null, {url:path('app_project_new')})) }}
+            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                {{ tableActionButton3(path('app_project_new'), 'bi:plus-lg', 'Nuevo', 'Nuevo proyecto', stimulusAction('twig/card/card', 'newElement:prevent', null, {url:path('app_project_new')})) }}
+            {% endif %}
             {{ tableActionButton3(path('app_project_print_list', app.request.query.all), 'bi:printer', '', 'Imprimir', '', 'btn-info') }}
         </div>
     {% endblock %}
@@ -72,7 +74,11 @@
                 {% for project in paginator.getData() %}
                     <tr {{ stimulusController('delete-form-container') }}>
                         <td>
-                            <a href="{{ path('app_project_edit', {'id': project.id}) }}">{{ project.name }}</a>
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                <a href="{{ path('app_project_edit', {'id': project.id}) }}">{{ project.name }}</a>
+                            {% else %}
+                                {{ project.name }}
+                            {% endif %}
                         </td>
                         <td class="text-center">
                             <a href="{{ path('app_building_project', {'project':project.id}) }}">
@@ -128,13 +134,15 @@
                                     {{ ux_icon('streamline-pixel:construction-building-real-eastate', {'class':'bi'}) }}
                                 </button>
                                 <ul class="dropdown-menu" data-bs-theme="light">
-                                    <li>
-                                        <a class="dropdown-item"
-                                           href="{{ path('app_building_new', {'project': project.id}) }}"
-                                           title="Nueva obra">
-                                            <small>Nueva Obra</small>
-                                        </a>
-                                    </li>
+                                    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                        <li>
+                                            <a class="dropdown-item"
+                                               href="{{ path('app_building_new', {'project': project.id}) }}"
+                                               title="Nueva obra">
+                                                <small>Nueva Obra</small>
+                                            </a>
+                                        </li>
+                                    {% endif %}
                                     <li>
                                         <a class="dropdown-item"
                                            href="{{ path('app_building_project', {'project': project.id}) }}"
@@ -142,34 +150,44 @@
                                             <small>Todas</small>
                                         </a>
                                     </li>
-                                    {% if project.buildings|length > 0 %}
-                                        <li>
-                                            <hr class="dropdown-divider">
-                                        </li>
+                                    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                        {% if project.buildings|length > 0 %}
+                                            <li>
+                                                <hr class="dropdown-divider">
+                                            </li>
+                                        {% endif %}
+                                        {% for building in project.buildings %}
+                                            <li>
+                                                <a class="dropdown-item"
+                                                   href="{{ path('app_building_edit', {'id': building.id, 'project': project.id}) }}"
+                                                   title="{{ building.name }}">
+                                                    <small>{{ building.shortName() }}</small>
+                                                </a>
+                                            </li>
+                                        {% endfor %}
                                     {% endif %}
-                                    {% for building in project.buildings %}
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="{{ path('app_building_edit', {'id': building.id, 'project': project.id}) }}"
-                                               title="{{ building.name }}">
-                                                <small>{{ building.shortName() }}</small>
-                                            </a>
-                                        </li>
-                                    {% endfor %}
                                 </ul>
                             </div>
                             {{ tableActionButton3(path('app_project_show', {'id': project.id}), 'bi:eye', '', 'Detalle del proyecto', stimulusAction('twig/table/table', 'selectElement:prevent', null, {url:path('app_project_show', {'id': project.id})}), 'btn-link') }}
-                            {#                            {{ tableActionButton3(path('app_project_edit', {'id': project.id}), 'fa:edit', '', 'Editar proyecto', stimulusAction('twig/table/table', 'selectElement:prevent', null, {url:path('app_project_edit', {'id': project.id})})) }} #}
-                            {{ tableActionButton3(path('app_project_edit', {'id': project.id}), 'fa:edit', '', 'Editar proyecto', '', 'btn-link') }}
 
-                            {{ component('DeleteForm', {
-                                path: path('app_project_delete', {'id': project.id}),
-                                confirm: 'Está seguro que desea eliminar el proyecto?',
-                                token: 'delete' ~ project.id,
-                                title: 'Eliminar proyecto',
-                                icon: 'bi:trash',
-                                cssClass: 'btn-link text-danger'
-                            }) }}
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) == false %}
+                                {{ tableActionButton3(path('app_project_dashboard', {'id': project.id}), 'tabler:dashboard-filled', '', 'Dashboard', '', 'btn-link') }}
+                            {% endif %}
+
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                {{ tableActionButton3(path('app_project_edit', {'id': project.id}), 'fa:edit', '', 'Editar proyecto', '', 'btn-link') }}
+
+                                {% if is_granted(constant('App\\Entity\\Role::ROLE_DIRECTOR')) %}
+                                    {{ component('DeleteForm', {
+                                        path: path('app_project_delete', {'id': project.id}),
+                                        confirm: 'Está seguro que desea eliminar el proyecto?',
+                                        token: 'delete' ~ project.id,
+                                        title: 'Eliminar proyecto',
+                                        icon: 'bi:trash',
+                                        cssClass: 'btn-link text-danger'
+                                    }) }}
+                                {% endif %}
+                            {% endif %}
                         </td>
                     </tr>
                 {% else %}

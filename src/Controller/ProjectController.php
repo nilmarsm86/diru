@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Traits\PdfResponseTrait;
 use App\DTO\Paginator;
+use App\Entity\Draftsman;
 use App\Entity\EnterpriseClient;
 use App\Entity\Enums\ProjectState;
 use App\Entity\Enums\ProjectType;
@@ -12,11 +13,11 @@ use App\Entity\Planner;
 use App\Entity\Project;
 use App\Entity\Role;
 use App\Entity\User;
-use App\Repository\PlannerRepository;
 use App\Repository\ProjectRepository;
 use App\Service\CrudActionService;
 use App\Service\Pdf\PdfAssetManager;
 use App\Service\Pdf\PdfGenerator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,7 +36,7 @@ final class ProjectController extends AbstractController
 
     #[IsGranted(Role::ROLE_CLIENT)]
     #[Route(name: 'app_project_index', methods: ['GET'])]
-    public function index(Request $request, RouterInterface $router, ProjectRepository $projectRepository, PlannerRepository $plannerRepository): Response
+    public function index(Request $request, RouterInterface $router, ProjectRepository $projectRepository, EntityManagerInterface $entityManager): Response
     {
         $filter = $request->query->get('filter', '');
         $amountPerPage = (int) $request->query->get('amount', '10');
@@ -44,19 +45,27 @@ final class ProjectController extends AbstractController
         $type = $request->query->get('type', '');
         $state = $request->query->get('state', '');
 
-        // Si es un cliente que solo pueda ver sus proyectos
-        $emailClient = '';
         /** @var User $user */
         $user = $this->getUser();
-        if ($user->isClient()) {
-            $emailClient = (string) $user->getEmail();
-        }
 
-        if ($user->isPlanner()) {
-            $planner = $plannerRepository->find($user->getPerson()?->getId());
-            //            assert($planner instanceof Planner);
-            $data = $projectRepository->findProjectsByPlanner($planner, $filter, $amountPerPage, $pageNumber, $type, $state);
+        $data = [];
+        if (!$user->isClient()) {
+            if ($user->isPlanner()) {
+                $planner = $entityManager->getRepository(Planner::class)->find($user->getPerson()?->getId());
+                $data = $projectRepository->findProjectsByPlanner($planner, $filter, $amountPerPage, $pageNumber, $type, $state);
+            }
+
+            if ($user->isDraftsman()) {
+                $draftsman = $entityManager->getRepository(Draftsman::class)->find($user->getPerson()?->getId());
+                $data = $projectRepository->findProjectsByDraftsman($draftsman, $filter, $amountPerPage, $pageNumber, $type, $state);
+            }
+
+            if (!$user->isPlanner() && !$user->isDraftsman()) {
+                // TODO: como se relacionan los inversionistas con sus proyectos u obras
+                $data = $projectRepository->findProjects($filter, $amountPerPage, $pageNumber, $type, $state);
+            }
         } else {
+            $emailClient = (string) $user->getEmail();
             $data = $projectRepository->findProjects($filter, $amountPerPage, $pageNumber, $type, $state, $emailClient);
         }
 
@@ -80,7 +89,7 @@ final class ProjectController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/new', name: 'app_project_new', methods: ['GET', 'POST'])]
     public function new(Request $request, CrudActionService $crudActionService): Response
     {
@@ -100,6 +109,13 @@ final class ProjectController extends AbstractController
     #[Route('/{id}', name: 'app_project_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if ($user->isClient() && $project->getClient()?->getEmail() !== $user->getEmail()) {
+            throw $this->createAccessDeniedException();
+        }
+
         return $crudActionService->showAction($request, $project, 'project', 'project', 'Detalles del proyecto');
     }
 
@@ -108,7 +124,7 @@ final class ProjectController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/edit', name: 'app_project_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function edit(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
@@ -148,20 +164,47 @@ final class ProjectController extends AbstractController
         return $response;
     }
 
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/print_list', name: 'app_project_print_list', methods: ['GET'])]
-    public function printList(Request $request, ProjectRepository $projectRepository, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator): Response
+    public function printList(Request $request, ProjectRepository $projectRepository, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator, EntityManagerInterface $entityManager): Response
     {
         $filter = $request->query->get('filter', '');
+        $type = $request->query->get('type', '');
+        $state = $request->query->get('state', '');
 
-        $data = $projectRepository->findProjects($filter, null, null);
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $data = [];
+        if (!$user->isClient()) {
+            if ($user->isPlanner()) {
+                $planner = $entityManager->getRepository(Planner::class)->find($user->getPerson()?->getId());
+                $data = $projectRepository->findProjectsByPlanner($planner, $filter, null, null, $type, $state);
+            }
+
+            if ($user->isDraftsman()) {
+                $draftsman = $entityManager->getRepository(Draftsman::class)->find($user->getPerson()?->getId());
+                $data = $projectRepository->findProjectsByDraftsman($draftsman, $filter, null, null, $type, $state);
+            }
+
+            if (!$user->isPlanner() && !$user->isDraftsman()) {
+                // TODO: como se relacionan los inversionistas con sus proyectos u obras
+                $data = $projectRepository->findProjects($filter, null, null, $type, $state);
+            }
+        } else {
+            $emailClient = (string) $user->getEmail();
+            $data = $projectRepository->findProjects($filter, null, null, $type, $state, $emailClient);
+        }
 
         $paginator = new Paginator($data);
 
-        return $this->renderPdf($filter, $paginator, $pdfAssetManager, $pdfGenerator, 'project/pdf/print_list.html.twig', 'Listado de proyectos', 'municipios');
+        return $this->renderPdf($filter, $paginator, $pdfAssetManager, $pdfGenerator, 'project/pdf/print_list.html.twig', 'Listado de proyectos', 'proyectos', [
+            'type' => (bool) $type ? ProjectType::getLabelFrom($type) : '',
+            'state' => ProjectState::getLabelFrom($state),
+        ]);
     }
 
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/print', name: 'app_project_print', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function print(Project $project, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator): Response
     {

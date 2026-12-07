@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Draftsman;
 use App\Entity\Enums\ProjectState;
 use App\Entity\Enums\ProjectType;
 use App\Entity\Planner;
@@ -84,6 +85,25 @@ class ProjectRepository extends ServiceEntityRepository implements FilterInterfa
             ->innerJoin('p.investment', 'i')
             ->innerJoin('p.plannersProjects', 'pp');
         $builder->andWhere('pp.planner = :planner')->setParameter(':planner', $planner);
+
+        $this->addType($builder, $type);
+        $this->addState($builder, $state);
+        $this->addFilter($builder, $filter, false);
+        $query = $builder->orderBy('p.name', \SortDirection::Ascending)->getQuery();
+
+        return $this->paginate($query, $page, $amountPerPage);
+    }
+
+    /**
+     * @return Paginator<mixed>
+     */
+    public function findProjectsByDraftsman(?Draftsman $draftsman, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $type = '', string $state = ''): Paginator
+    {
+        $builder = $this->createQueryBuilder('p')->select(['p', 'i'])
+            ->innerJoin('p.investment', 'i')
+            ->innerJoin('p.buildings', 'b')
+            ->innerJoin('b.draftsmansBuildings', 'db');
+        $builder->andWhere('db.draftsman = :draftsman')->setParameter(':draftsman', $draftsman);
 
         $this->addType($builder, $type);
         $this->addState($builder, $state);

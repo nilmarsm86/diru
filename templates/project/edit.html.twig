@@ -17,11 +17,16 @@
         ]) }}
     </div>
 
-    <h2 class="mb-4">Editar Proyecto</h2>
+    <h2 class="mb-4">
+        {% if tab == '_form' %}
+            Editar
+        {% endif %}
+        Proyecto
+    </h2>
 
     {{ tab([
-        {label: 'Dashboard', href: 'app_project_dashboard'},
-        {label: 'Formulario', href: 'app_project_edit'},
+        {label: 'Dashboard', href: 'app_project_dashboard', icon: 'tabler:dashboard-filled'},
+        {label: 'Formulario', href: 'app_project_edit', icon: 'mdi:form'},
     ], project) }}
 
     {{ include('project/'~tab~'.html.twig', {'showButton': true, 'title': title}) }}

@@ -13,8 +13,9 @@ enum CorporateEntityType: string
     case Constructor = '1';
     case ClientAndConstructor = '2';
     case Draftman = '3';
+    case DraftmanAndConstructor = '4';
 
-    public const CHOICES = [self::Client, self::Constructor, self::ClientAndConstructor, self::Draftman];
+    public const CHOICES = [self::Client, self::Constructor, self::ClientAndConstructor, self::Draftman, self::DraftmanAndConstructor];
 
     public static function getLabelFrom(\BackedEnum|string $enum): string
     {
@@ -27,6 +28,7 @@ enum CorporateEntityType: string
             self::Constructor => 'Constructora',// translate
             self::ClientAndConstructor => 'Cliente y Constructora',// translate
             self::Draftman => 'Proyectista',// translate
+            self::DraftmanAndConstructor => 'Proyectista y Constructora',// translate
             default => '-Seleccione-',// translate
         };
     }

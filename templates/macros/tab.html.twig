@@ -18,6 +18,9 @@
                         {% if option.path is same as app.request.pathInfo %}style="background-color: #272b2f;border-bottom: 1px solid#272b2f"{% endif %}
                     {% endif %}
                 >
+                    {% if option.icon is defined and option.icon is not null %}
+                        {{ ux_icon(option.icon, {class:'bi'}) }}
+                    {% endif %}
                     {{ option.label }}
                 </a>
             </li>

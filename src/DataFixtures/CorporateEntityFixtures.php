@@ -15,7 +15,7 @@ class CorporateEntityFixtures extends Fixture implements DependentFixtureInterfa
 {
     public function load(ObjectManager $manager): void
     {
-        $corporateEntities = ['Entidad corporativa 1', 'Entidad corporativa 2', 'Entidad corporativa 3', 'Entidad corporativa 4'];
+        $corporateEntities = ['Entidad corporativa 1', 'Entidad corporativa 2', 'Entidad corporativa 3', 'Entidad corporativa 4', 'Entidad corporativa 5'];
         $corporateEntities = $corporateEntities + [
             '',
         ];
@@ -44,6 +44,10 @@ class CorporateEntityFixtures extends Fixture implements DependentFixtureInterfa
 
                 if ('Entidad corporativa 4' === $corporateEntity) {
                     $corporate->setType(CorporateEntityType::Draftman);
+                }
+
+                if ('Entidad corporativa 5' === $corporateEntity) {
+                    $corporate->setType(CorporateEntityType::DraftmanAndConstructor);
                 }
 
                 $corporate->setStreet('direccion de la calle de la entidad corporativa');

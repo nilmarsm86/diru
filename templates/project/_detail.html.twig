@@ -28,11 +28,31 @@
                     <th>Cliente:</th>
                     <td>
                         {% if project.isFromIndividualClient() %}
-                            {{ project.client.person.name }}{# TODO: refactorizar #}
+                            <a href="#"
+                                {{ stimulusController('modal-content-loader', {
+                                    url: path('app_individual_client_show', {'id':project.client.id, 'modal':'modal-load', 'state':'modal'}),
+                                    id: 'modal-load',
+                                    placeholder: 'Cargando...',
+                                    title: 'Cliente natural del proyecto',
+                                }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
+                            >
+                                {{ project.client.person.name }}{# TODO: refactorizar #}
+                                {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                            </a>
                         {% endif %}
 
                         {% if project.isFromEnterpriseClient() %}
-                            {{ project.client.corporateEntity.name }}{# TODO: refactorizar #}
+                            <a href="#"
+                                {{ stimulusController('modal-content-loader', {
+                                    url: path('app_enterprise_client_show', {'id':project.client.id, 'modal':'modal-load', 'state':'modal'}),
+                                    id: 'modal-load',
+                                    placeholder: 'Cargando...',
+                                    title: 'Cliente empresarial del proyecto',
+                                }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
+                            >
+                                {{ project.client.corporateEntity.name }}{# TODO: refactorizar #}
+                                {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                            </a>
                         {% endif %}
                     </td>
                 </tr>
@@ -53,31 +73,31 @@
 
                 <tr>
                     <th>Registrado:</th>
-                    <td>{{ project.registerAt is not null ? project.registerAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.registerAt is not null ? project.registerAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Iniciado:</th>
-                    <td>{{ project.initiatedAt is not null ? project.initiatedAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.initiatedAt is not null ? project.initiatedAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Diagnóstico de terreno:</th>
-                    <td>{{ project.terrainDiagnosisAt is not null ? project.terrainDiagnosisAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.terrainDiagnosisAt is not null ? project.terrainDiagnosisAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Regulación urbana:</th>
-                    <td>{# project.urbanRregulationAt is not null ? project.urbanRregulationAt|date('D, d M Y H:i:s') : '' #}</td>
+                    <td>{# project.urbanRregulationAt is not null ? project.urbanRregulationAt|format_datetime('full') : '' #}</td>
                 </tr>
                 <tr>
                     <th>Diseño:</th>
-                    <td>{{ project.designAt is not null ? project.designAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.designAt is not null ? project.designAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Parado:</th>
-                    <td>{{ project.stoppedAt is not null ? project.stoppedAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.stoppedAt is not null ? project.stoppedAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Cancelado:</th>
-                    <td>{{ project.canceledAt is not null ? project.canceledAt|date('D, d M Y H:i:s') : '' }}</td>
+                    <td>{{ project.canceledAt is not null ? project.canceledAt|format_datetime('full') : '' }}</td>
                 </tr>
                 <tr>
                     <th>Inversión:</th>
@@ -126,16 +146,20 @@
                         <ul class="px-0 list-unstyled">
                             {% for planner in project.getPlanners() %}
                                 <li>
-                                    <a href="#"
-                                        {{ stimulusController('modal-content-loader', {
-                                            url: path('app_person_show', {'id':planner.id, 'modal':'modal-load', 'state':'modal'}),
-                                            id: 'modal-load',
-                                            placeholder: 'Cargando...',
-                                            title: 'Planificadores',
-                                        }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
-                                    >
-                                        {{ planner.name }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
-                                    </a>
+                                    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                        <a href="#"
+                                            {{ stimulusController('modal-content-loader', {
+                                                url: path('app_person_show', {'id':planner.id, 'modal':'modal-load', 'state':'modal'}),
+                                                id: 'modal-load',
+                                                placeholder: 'Cargando...',
+                                                title: 'Planificadores',
+                                            }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
+                                        >
+                                            {{ planner.name }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                                        </a>
+                                    {% else %}
+                                        {{ planner.name }}
+                                    {% endif %}
                                 </li>
                             {% else %}
                                 <li class="text-danger">No tiene planificadores asociados.</li>
@@ -164,4 +188,4 @@
 
 {% endcomponent %}
 
-{#{{ include('partials/modal/_modal_load.html.twig') }}#}
+{# {{ include('partials/modal/_modal_load.html.twig') }} #}

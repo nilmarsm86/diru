@@ -23,9 +23,9 @@ class UserFixtures extends Fixture implements DependentFixtureInterface, Fixture
     {
         $this->createInactive($manager);
         $this->createClient($manager);
+        $this->createInvestor($manager);
         $this->createPlanner($manager);
         $this->createDraftsman($manager);
-        $this->createInvestor($manager);
         $this->createDirector($manager);
         $this->createAdmin($manager);
         $this->createSuperAdmin($manager);
@@ -83,9 +83,9 @@ class UserFixtures extends Fixture implements DependentFixtureInterface, Fixture
         $adminUser = $manager->getRepository(User::class)->findOneBy(['username' => 'admin']);
         if (is_null($adminUser)) {
             $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
+            $investorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_INVESTOR]);
             $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
             $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-            $investorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_INVESTOR]);
             $directorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DIRECTOR]);
             $adminRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_ADMIN]);
 
@@ -101,14 +101,45 @@ class UserFixtures extends Fixture implements DependentFixtureInterface, Fixture
     {
         $directorUser = $manager->getRepository(User::class)->findOneBy(['username' => 'director']);
         if (is_null($directorUser)) {
-            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
+            //            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
+            //            $investorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_INVESTOR]);
             $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
             $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-            $investorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_INVESTOR]);
             $directorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DIRECTOR]);
 
             $boss = new User('Director', 'User', 'director', 'director', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'director@diru.com', true);
-            $this->save($manager, $boss, [$clientRole, $plannerRole, $draftmanRole, $investorRole, $directorRole]);
+            $this->save($manager, $boss, [/* $clientRole, $investorRole, */ $plannerRole, $draftmanRole, $directorRole]);
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function createDraftsman(ObjectManager $manager): void
+    {
+        $draftsmanUser = $manager->getRepository(User::class)->findOneBy(['username' => 'draftsman']);
+        if (is_null($draftsmanUser)) {
+            //            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
+            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
+            $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+
+            $draftman = new User('Draftsman', 'User', 'draftsman', 'draftsman', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'draftsman@diru.com', true);
+            $this->save($manager, $draftman, [/* $clientRole, */ $plannerRole, $draftmanRole]);
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function createPlanner(ObjectManager $manager): void
+    {
+        $plannerUser = $manager->getRepository(User::class)->findOneBy(['username' => 'planner']);
+        if (is_null($plannerUser)) {
+            //            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
+            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
+
+            $planner = new User('Planner', 'User', 'planner', 'planner', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'planner@diru.com', false, true);
+            $this->save($manager, $planner, [/* $clientRole, */ $plannerRole]);
         }
     }
 
@@ -120,43 +151,12 @@ class UserFixtures extends Fixture implements DependentFixtureInterface, Fixture
         $investorUser = $manager->getRepository(User::class)->findOneBy(['username' => 'investor']);
         if (is_null($investorUser)) {
             $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
-            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
-            $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+            //            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
+            //            $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
             $investorRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_INVESTOR]);
 
-            $investor = new User('Investor', 'User', 'investor', 'investor', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'investor@diru.com', true);
-            $this->save($manager, $investor, [$clientRole, $plannerRole, $draftmanRole, $investorRole]);
-        }
-    }
-
-    /**
-     * @throws \Exception
-     */
-    private function createDraftsman(ObjectManager $manager): void
-    {
-        $draftsmanUser = $manager->getRepository(User::class)->findOneBy(['username' => 'draftsman']);
-        if (is_null($draftsmanUser)) {
-            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
-            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
-            $draftmanRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-
-            $draftman = new User('Draftsman', 'User', 'draftsman', 'draftsman', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'draftsman@diru.com', true);
-            $this->save($manager, $draftman, [$clientRole, $plannerRole, $draftmanRole]);
-        }
-    }
-
-    /**
-     * @throws \Exception
-     */
-    private function createPlanner(ObjectManager $manager): void
-    {
-        $plannerUser = $manager->getRepository(User::class)->findOneBy(['username' => 'planner']);
-        if (is_null($plannerUser)) {
-            $clientRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_CLIENT]);
-            $plannerRole = $manager->getRepository(Role::class)->findOneBy(['name' => Role::ROLE_PLANNER]);
-
-            $planner = new User('Planner', 'User', 'planner', 'planner', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'planner@diru.com', false, true);
-            $this->save($manager, $planner, [$clientRole, $plannerRole]);
+            $investor = new User('Investor', 'User', 'investor', 'investor', (string) rand(11111111111, 99999999999), (string) rand(50000000, 69999999), 'investor@diru.com');
+            $this->save($manager, $investor, [$clientRole, /* $plannerRole, $draftmanRole, */ $investorRole]);
         }
     }
 

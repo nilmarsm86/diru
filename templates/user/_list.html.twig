@@ -81,7 +81,7 @@
                                                 {% if role.name is same as constant('ROLE_CLIENT', role) %}
                                                     class="client"
                                                 {% endif %}
-                                                {% if user.isActive == false or (role.name is same as constant('ROLE_CLIENT', role)) %}
+                                                {% if user.isActive == false %}
                                                     disabled
                                                 {% else %}
                                                     {% if app.user.isSuperAdmin() == false and (role.blockChange() or user.blockRoles()) %}disabled{% endif %}

@@ -163,9 +163,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             throw new \Exception('No puede eliminar rol de un usuario inactivo.', 1);
         }
 
-        if (Role::ROLE_CLIENT === $role->getName()) {
-            throw new \Exception('No puede ser eliminado el rol de cliente.');
-        }
+        //        if (Role::ROLE_CLIENT === $role->getName()) {
+        //            throw new \Exception('No puede ser eliminado el rol de cliente.');
+        //        }
 
         if ($secure) {
             if (in_array(Role::ROLE_ADMIN, $this->getRoles(), true)) {

@@ -55,7 +55,7 @@ readonly class UserService
             $person = $user->getPerson();
 
             if (Role::ROLE_PLANNER === $role?->getName()) {
-                if ($user->isClient()) {
+                if ($user->isClient() || $user->isInvestor()) {
                     $user = $this->userTypeConverter->userToPlanner($user);
                 }
                 /*if(!$user->isPlanner()){
@@ -68,7 +68,7 @@ readonly class UserService
             }
 
             if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
-                if ($user->isClient()) {
+                if ($user->isClient() || $user->isInvestor()) {
                     $user = $this->userTypeConverter->userToDraftsman($user);
                 }
 
@@ -79,18 +79,27 @@ readonly class UserService
                 //                $role = $this->roleRepository->find($request->request->get('role'));
             }
 
-            if (in_array($role?->getName(), [Role::ROLE_INVESTOR, Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
+            if (in_array($role?->getName(), [Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
                 if ($user->isClient()) {
                     $user = $this->userTypeConverter->userToDraftsman($user);
+                    $this->investorRole($user);
+                    $this->plannerRole($user);
+                    $this->draftsmanRole($user);
+                }
+
+                if ($user->isInvestor()) {
+                    $user = $this->userTypeConverter->userToDraftsman($user);
+                    $this->plannerRole($user);
                     $this->draftsmanRole($user);
                 }
 
                 if ($user->isPlanner()) {
                     $user = $this->userTypeConverter->plannerToDraftsman($person);
+                    $this->investorRole($user);
                     $this->draftsmanRole($user);
                 }
 
-                if (!$user->isClient() && !$user->isPlanner()) {
+                if (!$user->isClient() && $user->isInvestor() && !$user->isPlanner()) {
                     if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
                         $this->userTypeConverter->draftsmanDiscr($person);
                         $this->draftsmanRole($user);
@@ -130,7 +139,7 @@ readonly class UserService
             $person = $user->getPerson();
 
             if (Role::ROLE_PLANNER === $role?->getName()) {
-                if ($user->isPlanner()) {
+                if ($user->isPlanner() || $user->isInvestor()) {
                     $user = $this->userTypeConverter->plannerToUser($person);
                 }
 
@@ -228,9 +237,31 @@ readonly class UserService
     /**
      * @throws \Exception
      */
-    public function draftsmanRole(User $user): void
+    private function draftsmanRole(User $user): void
     {
         $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+        if (null !== $rol) {
+            $user->addRole($rol);
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function investorRole(User $user): void
+    {
+        $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_INVESTOR]);
+        if (null !== $rol) {
+            $user->addRole($rol);
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function plannerRole(User $user): void
+    {
+        $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_PLANNER]);
         if (null !== $rol) {
             $user->addRole($rol);
         }

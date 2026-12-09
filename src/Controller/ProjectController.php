@@ -30,11 +30,11 @@ use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
 #[Route('/project')]
+#[IsGranted(Role::ROLE_CLIENT)]
 final class ProjectController extends AbstractController
 {
     use PdfResponseTrait;
 
-    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route(name: 'app_project_index', methods: ['GET'])]
     public function index(Request $request, RouterInterface $router, ProjectRepository $projectRepository, EntityManagerInterface $entityManager): Response
     {
@@ -49,7 +49,7 @@ final class ProjectController extends AbstractController
         $user = $this->getUser();
 
         $data = [];
-        if (!$user->isClient()) {
+        if (!$user->isClient() && !$user->isInvestor()) {
             if ($user->isPlanner()) {
                 $planner = $entityManager->getRepository(Planner::class)->find($user->getPerson()?->getId());
                 $data = $projectRepository->findProjectsByPlanner($planner, $filter, $amountPerPage, $pageNumber, $type, $state);
@@ -89,8 +89,8 @@ final class ProjectController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/new', name: 'app_project_new', methods: ['GET', 'POST'])]
+    #[IsGranted(Role::ROLE_PLANNER)]
     public function new(Request $request, CrudActionService $crudActionService): Response
     {
         $project = new Project();
@@ -105,7 +105,6 @@ final class ProjectController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/{id}', name: 'app_project_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
@@ -119,8 +118,8 @@ final class ProjectController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/edit', name: 'app_project_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted(Role::ROLE_PLANNER)]
     public function edit(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
         $this->isOwner($project);
@@ -131,7 +130,6 @@ final class ProjectController extends AbstractController
         ]);
     }
 
-    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/{id}/dashboard', name: 'app_project_dashboard', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function dashboard(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
@@ -146,8 +144,8 @@ final class ProjectController extends AbstractController
      * @throws SyntaxError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
     #[Route('/{id}', name: 'app_project_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(Role::ROLE_DRAFTSMAN)]
     public function delete(Request $request, Project $project, ProjectRepository $projectRepository, CrudActionService $crudActionService): Response
     {
         $successMsg = 'Se ha eliminado el proyecto.';
@@ -161,7 +159,6 @@ final class ProjectController extends AbstractController
         return $response;
     }
 
-    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/print_list', name: 'app_project_print_list', methods: ['GET'])]
     public function printList(Request $request, ProjectRepository $projectRepository, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator, EntityManagerInterface $entityManager): Response
     {
@@ -201,8 +198,8 @@ final class ProjectController extends AbstractController
         ]);
     }
 
-    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/print', name: 'app_project_print', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[IsGranted(Role::ROLE_PLANNER)]
     public function print(Project $project, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator): Response
     {
         $client = $project->getClient();

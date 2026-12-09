@@ -9,6 +9,14 @@
     {% if filter %}
         {{ two_columns('Filtrado por', filter) }}
     {% endif %}
+
+    {% if state %}
+        {{ two_columns('Estado', state) }}
+    {% endif %}
+
+    {% if exist %}
+        {{ two_columns('Existente/Nueva', exist) }}
+    {% endif %}
     <br>
     {% block data %}{% endblock %}
 {% endblock %}

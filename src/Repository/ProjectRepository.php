@@ -83,8 +83,8 @@ class ProjectRepository extends ServiceEntityRepository implements FilterInterfa
     {
         $builder = $this->createQueryBuilder('p')->select(['p', 'i'])
             ->innerJoin('p.investment', 'i')
-            ->innerJoin('p.plannersProjects', 'pp');
-        $builder->andWhere('pp.planner = :planner')->setParameter(':planner', $planner);
+            ->innerJoin('p.plannersProjects', 'pp')
+            ->andWhere('pp.planner = :planner')->setParameter(':planner', $planner);
 
         $this->addType($builder, $type);
         $this->addState($builder, $state);
@@ -102,8 +102,8 @@ class ProjectRepository extends ServiceEntityRepository implements FilterInterfa
         $builder = $this->createQueryBuilder('p')->select(['p', 'i'])
             ->innerJoin('p.investment', 'i')
             ->innerJoin('p.buildings', 'b')
-            ->innerJoin('b.draftsmansBuildings', 'db');
-        $builder->andWhere('db.draftsman = :draftsman')->setParameter(':draftsman', $draftsman);
+            ->innerJoin('b.draftsmansBuildings', 'db')
+            ->andWhere('db.draftsman = :draftsman')->setParameter(':draftsman', $draftsman);
 
         $this->addType($builder, $type);
         $this->addState($builder, $state);

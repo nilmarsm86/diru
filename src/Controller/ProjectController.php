@@ -109,12 +109,7 @@ final class ProjectController extends AbstractController
     #[Route('/{id}', name: 'app_project_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        if ($user->isClient() && $project->getClient()?->getEmail() !== $user->getEmail()) {
-            throw $this->createAccessDeniedException();
-        }
+        $this->isOwner($project);
 
         return $crudActionService->showAction($request, $project, 'project', 'project', 'Detalles del proyecto');
     }
@@ -128,6 +123,8 @@ final class ProjectController extends AbstractController
     #[Route('/{id}/edit', name: 'app_project_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function edit(Request $request, Project $project, CrudActionService $crudActionService): Response
     {
+        $this->isOwner($project);
+
         return $crudActionService->formLiveComponentAction($request, $project, 'project', [
             'title' => 'Editar proyecto',
             'tab' => '_form',
@@ -199,8 +196,8 @@ final class ProjectController extends AbstractController
         $paginator = new Paginator($data);
 
         return $this->renderPdf($filter, $paginator, $pdfAssetManager, $pdfGenerator, 'project/pdf/print_list.html.twig', 'Listado de proyectos', 'proyectos', [
-            'type' => (bool) $type ? ProjectType::getLabelFrom($type) : '',
-            'state' => ProjectState::getLabelFrom($state),
+            'type' => (null !== $type && '' !== $type) ? ProjectType::getLabelFrom($type) : '',
+            'state' => (null !== $state && '' !== $state) ? ProjectState::getLabelFrom($state) : '',
         ]);
     }
 
@@ -237,5 +234,39 @@ final class ProjectController extends AbstractController
         $pdfContent = $pdfGenerator->generate($html);
 
         return $this->pdfResponse($pdfContent, 'proyecto');
+    }
+
+    private function isOwner(Project $project): void
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if ($user->isClient()) {
+            if ($project->getClient()?->getEmail() !== $user->getEmail()) {
+                throw $this->createAccessDeniedException('No es cliente de este proyecto.');
+            }
+
+            return;
+        }
+
+        $identificationNumber = $user->getPerson()?->getIdentificationNumber();
+        if ($user->isPlanner()) {
+            if ($project->getActivePlanner()?->getIdentificationNumber() !== $identificationNumber) {
+                throw $this->createAccessDeniedException('No es planificador de este proyecto.');
+            }
+
+            return;
+        }
+
+        if ($user->isDraftsman()) {
+            $buildings = $project->getBuildings();
+            foreach ($buildings as $building) {
+                if ($building->getActiveDraftsman()?->getIdentificationNumber() === $identificationNumber) {
+                    return;
+                }
+            }
+
+            throw $this->createAccessDeniedException('No es proyectista de ninguna obra de este proyecto.');
+        }
     }
 }

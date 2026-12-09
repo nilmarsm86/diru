@@ -5,13 +5,17 @@ namespace App\Controller;
 use App\Controller\Traits\PdfResponseTrait;
 use App\DTO\Paginator;
 use App\Entity\Building;
+use App\Entity\Draftsman;
 use App\Entity\Enums\BuildingState;
+use App\Entity\Planner;
 use App\Entity\Project;
 use App\Entity\Role;
+use App\Entity\User;
 use App\Repository\BuildingRepository;
 use App\Service\CrudActionService;
 use App\Service\Pdf\PdfAssetManager;
 use App\Service\Pdf\PdfGenerator;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,27 +27,28 @@ use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
-#[IsGranted(Role::ROLE_DRAFTSMAN)]
 #[Route('/building')]
 final class BuildingController extends AbstractController
 {
     use PdfResponseTrait;
 
-    /**
-     * @throws SyntaxError
-     * @throws RuntimeError
-     * @throws LoaderError
-     */
-    #[Route(name: 'app_building_index', methods: ['GET'])]
-    public function index(Request $request, BuildingRepository $buildingRepository, CrudActionService $crudActionService): Response
-    {
-        return $crudActionService->indexAction($request, $buildingRepository, 'findBuildings', 'building', [
-            'project' => null,
-        ]);
-    }
+    //    /**
+    //     * @throws SyntaxError
+    //     * @throws RuntimeError
+    //     * @throws LoaderError
+    //     */
+    //    #[IsGranted(Role::ROLE_CLIENT)]
+    //    #[Route(name: 'app_building_index', methods: ['GET'])]
+    //    public function index(Request $request, BuildingRepository $buildingRepository, CrudActionService $crudActionService): Response
+    //    {
+    //        return $crudActionService->indexAction($request, $buildingRepository, 'findBuildings', 'building', [
+    //            'project' => null,
+    //        ]);
+    //    }
 
+    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/project/{project}', name: 'app_building_project', methods: ['GET'])]
-    public function project(Request $request, RouterInterface $router, BuildingRepository $buildingRepository, Project $project): Response
+    public function project(Request $request, RouterInterface $router, BuildingRepository $buildingRepository, Project $project, EntityManagerInterface $entityManager): Response
     {
         $filter = $request->query->get('filter', '');
         $amountPerPage = (int) $request->query->get('amount', '10');
@@ -52,7 +57,29 @@ final class BuildingController extends AbstractController
         $state = $request->query->get('state', '');
         $exist = $request->query->get('exist', null) ?? null;
 
-        $data = $buildingRepository->findBuildingsByProject($project, $filter, $amountPerPage, $pageNumber, $state, $exist);
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $data = [];
+        if (!$user->isClient()) {
+            if ($user->isPlanner()) {
+                $planner = $entityManager->getRepository(Planner::class)->find($user->getPerson()?->getId());
+                $data = $buildingRepository->findBuildingsByPlannerProjects($project, $planner, $filter, $amountPerPage, $pageNumber, $state, $exist);
+            }
+
+            if ($user->isDraftsman()) {
+                $draftsman = $entityManager->getRepository(Draftsman::class)->find($user->getPerson()?->getId());
+                $data = $buildingRepository->findBuildingsByDraftsmanProjects($project, $draftsman, $filter, $amountPerPage, $pageNumber, $state, $exist);
+            }
+
+            if (!$user->isPlanner() && !$user->isDraftsman()) {
+                // TODO: como se relacionan los inversionistas con sus proyectos u obras
+                $data = $buildingRepository->findBuildingsByProject($project, $filter, $amountPerPage, $pageNumber, $state, $exist);
+            }
+        } else {
+            $emailClient = (string) $user->getEmail();
+            $data = $buildingRepository->findBuildingsByProject($project, $filter, $amountPerPage, $pageNumber, $state, $exist, $emailClient);
+        }
 
         $paginator = new Paginator($data, $amountPerPage, $pageNumber);
         if ($paginator->isFromGreaterThanTotal()) {
@@ -75,6 +102,7 @@ final class BuildingController extends AbstractController
      * @throws SyntaxError
      * @throws LoaderError
      */
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/new/{project}', name: 'app_building_new', methods: ['GET', 'POST'])]
     public function new(Request $request, CrudActionService $crudActionService, ?Project $project = null): Response
     {
@@ -91,9 +119,12 @@ final class BuildingController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
+    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/{id}', name: 'app_building_show', methods: ['GET'])]
     public function show(Request $request, Building $building, CrudActionService $crudActionService): Response
     {
+        $this->isOwner($building);
+
         return $crudActionService->showAction($request, $building, 'building', 'building', 'Detalles de la Obra');
     }
 
@@ -102,9 +133,12 @@ final class BuildingController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/edit/{project}', name: 'app_building_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Building $building, CrudActionService $crudActionService, ?Project $project = null): Response
     {
+        $this->isOwner($building);
+
         return $crudActionService->formLiveComponentAction($request, $building, 'building', [
             'title' => 'Editar Obra',
             'project' => $project,
@@ -132,14 +166,37 @@ final class BuildingController extends AbstractController
         return $response;
     }
 
+    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/project/{project}/print_list', name: 'app_building_project_print_list', methods: ['GET'])]
-    public function printList(Request $request, BuildingRepository $buildingRepository, Project $project, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator): Response
+    public function printList(Request $request, BuildingRepository $buildingRepository, Project $project, PdfAssetManager $pdfAssetManager, PdfGenerator $pdfGenerator, EntityManagerInterface $entityManager): Response
     {
         $filter = $request->query->get('filter', '');
         $state = $request->query->get('state', '');
         $exist = $request->query->get('exist', null) ?? null;
 
-        $data = $buildingRepository->findBuildingsByProject($project, $filter, null, null, $state, $exist);
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $data = [];
+        if (!$user->isClient()) {
+            if ($user->isPlanner()) {
+                $planner = $entityManager->getRepository(Planner::class)->find($user->getPerson()?->getId());
+                $data = $buildingRepository->findBuildingsByPlannerProjects($project, $planner, $filter, null, null, $state, $exist);
+            }
+
+            if ($user->isDraftsman()) {
+                $draftsman = $entityManager->getRepository(Draftsman::class)->find($user->getPerson()?->getId());
+                $data = $buildingRepository->findBuildingsByDraftsmanProjects($project, $draftsman, $filter, null, null, $state, $exist);
+            }
+
+            if (!$user->isPlanner() && !$user->isDraftsman()) {
+                // TODO: como se relacionan los inversionistas con sus proyectos u obras
+                $data = $buildingRepository->findBuildingsByProject($project, $filter, null, null, $state, $exist);
+            }
+        } else {
+            $emailClient = (string) $user->getEmail();
+            $data = $buildingRepository->findBuildingsByProject($project, $filter, null, null, $state, $exist, $emailClient);
+        }
 
         $paginator = new Paginator($data);
 
@@ -151,7 +208,11 @@ final class BuildingController extends AbstractController
             'building/pdf/print_list.html.twig',
             'Listado de obras del proyecto '.$project->getName(),
             'obras_'.$project->getName(),
-            ['project' => $project],
+            [
+                'project' => $project,
+                'state' => (null !== $state && '' !== $state) ? BuildingState::getLabelFrom($state) : '',
+                'exist' => $exist,
+            ],
         );
     }
 
@@ -160,6 +221,7 @@ final class BuildingController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
+    #[IsGranted(Role::ROLE_CLIENT)]
     #[Route('/{id}/dashboard/{project}', name: 'app_building_dashboard', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function dashboard(Request $request, Building $building, CrudActionService $crudActionService, ?Project $project = null): Response
     {
@@ -168,5 +230,39 @@ final class BuildingController extends AbstractController
             'tab' => '_dashboard',
             'project' => $project,
         ]);
+    }
+
+    private function isOwner(Building $building): void
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        /** @var Project $project */
+        $project = $building->getProject();
+
+        if ($user->isClient()) {
+            if ($project->getClient()?->getEmail() !== $user->getEmail()) {
+                throw $this->createAccessDeniedException('No es cliente de esta obra.');
+            }
+
+            return;
+        }
+
+        $identificationNumber = $user->getPerson()?->getIdentificationNumber();
+        if ($user->isPlanner()) {
+            if ($project->getActivePlanner()?->getIdentificationNumber() !== $identificationNumber) {
+                throw $this->createAccessDeniedException('No es planificador de esta obra.');
+            }
+
+            return;
+        }
+
+        if ($user->isDraftsman()) {
+            if ($building->getActiveDraftsman()?->getIdentificationNumber() === $identificationNumber) {
+                return;
+            }
+
+            throw $this->createAccessDeniedException('No es proyectista de esta obra.');
+        }
     }
 }

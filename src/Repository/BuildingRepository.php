@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Building;
+use App\Entity\Draftsman;
 use App\Entity\Enums\BuildingState;
+use App\Entity\Planner;
 use App\Entity\Project;
 use App\Repository\Interfaces\FilterInterface;
 use App\Repository\Traits\PaginateTrait;
@@ -65,22 +67,55 @@ class BuildingRepository extends ServiceEntityRepository implements FilterInterf
     /**
      * @return Paginator<mixed>
      */
-    public function findBuildingsByProject(Project $project, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $state = '', ?string $exist = null): Paginator
+    public function findBuildingsByProject(Project $project, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $state = '', ?string $exist = null, string $email = ''): Paginator
     {
         $builder = $this->createQueryBuilder('b')->select(['b', 'p'])
             ->leftJoin('b.project', 'p')
-            ->where('p.id = :project')
-            ->setParameter(':project', $project->getId());
-        $this->addState($builder, $state);
-        if (null !== $exist && '' !== $exist) {
-            if (self::NEW_BUILDING === $exist) {
-                $builder->andWhere('b.isNew = 1');
-            }
-
-            if (self::EXIST_BUILDING === $exist) {
-                $builder->andWhere('b.isNew = 0');
-            }
+            ->innerJoin('p.client', 'c')
+            ->where('p.id = :project')->setParameter(':project', $project->getId());
+        if ('' !== $email) {
+            $builder->andWhere('c.email = :email')->setParameter(':email', $email);
         }
+        $this->addState($builder, $state);
+        $this->addExist($exist, $builder);
+        $this->addFilter($builder, $filter, false);
+        $query = $builder->orderBy('b.name', \SortDirection::Ascending)->getQuery();
+
+        return $this->paginate($query, $page, $amountPerPage);
+    }
+
+    /**
+     * @return Paginator<mixed>
+     */
+    public function findBuildingsByPlannerProjects(Project $project, ?Planner $planner, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $state = '', ?string $exist = null): Paginator
+    {
+        $builder = $this->createQueryBuilder('b')->select(['b', 'p'])
+            ->leftJoin('b.project', 'p')
+            ->innerJoin('p.plannersProjects', 'pp')
+            ->where('p.id = :project')->setParameter(':project', $project->getId())
+            ->andWhere('pp.planner = :planner')->setParameter(':planner', $planner);
+
+        $this->addState($builder, $state);
+        $this->addExist($exist, $builder);
+        $this->addFilter($builder, $filter, false);
+        $query = $builder->orderBy('b.name', \SortDirection::Ascending)->getQuery();
+
+        return $this->paginate($query, $page, $amountPerPage);
+    }
+
+    /**
+     * @return Paginator<mixed>
+     */
+    public function findBuildingsByDraftsmanProjects(Project $project, ?Draftsman $draftsman, string $filter = '', ?int $amountPerPage = 10, ?int $page = 1, string $state = '', ?string $exist = null): Paginator
+    {
+        $builder = $this->createQueryBuilder('b')->select(['b', 'p'])
+            ->leftJoin('b.project', 'p')
+            ->innerJoin('b.draftsmansBuildings', 'db')
+            ->where('p.id = :project')->setParameter(':project', $project->getId())
+            ->andWhere('db.draftsman = :draftsman')->setParameter(':draftsman', $draftsman);
+
+        $this->addState($builder, $state);
+        $this->addExist($exist, $builder);
         $this->addFilter($builder, $filter, false);
         $query = $builder->orderBy('b.name', \SortDirection::Ascending)->getQuery();
 
@@ -147,5 +182,18 @@ class BuildingRepository extends ServiceEntityRepository implements FilterInterf
         $query = $builder->orderBy('b.id', \SortDirection::Descending)->setMaxResults(3)->getQuery();
 
         return $query->getResult();
+    }
+
+    public function addExist(?string $exist, QueryBuilder $builder): void
+    {
+        if (null !== $exist && '' !== $exist) {
+            if (self::NEW_BUILDING === $exist) {
+                $builder->andWhere('b.isNew = 1');
+            }
+
+            if (self::EXIST_BUILDING === $exist) {
+                $builder->andWhere('b.isNew = 0');
+            }
+        }
     }
 }

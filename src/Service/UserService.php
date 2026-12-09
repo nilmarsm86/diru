@@ -64,7 +64,7 @@ readonly class UserService
                     $user = $this->userTypeConverter->userToDraftsman($user);
                 }*/
 
-                $role = $this->roleRepository->find($request->request->get('role'));
+                //                $role = $this->roleRepository->find($request->request->get('role'));
             }
 
             if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
@@ -76,40 +76,29 @@ readonly class UserService
                     $user = $this->userTypeConverter->plannerToDraftsman($person);
                 }
 
-                $role = $this->roleRepository->find($request->request->get('role'));
+                //                $role = $this->roleRepository->find($request->request->get('role'));
             }
 
             if (in_array($role?->getName(), [Role::ROLE_INVESTOR, Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
                 if ($user->isClient()) {
                     $user = $this->userTypeConverter->userToDraftsman($user);
-                    $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-                    if (null !== $rol) {
-                        $user->addRole($rol);
-                    }
+                    $this->draftsmanRole($user);
                 }
 
                 if ($user->isPlanner()) {
                     $user = $this->userTypeConverter->plannerToDraftsman($person);
-                    $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-                    if (null !== $rol) {
-                        $user->addRole($rol);
-                    }
+                    $this->draftsmanRole($user);
                 }
 
                 if (!$user->isClient() && !$user->isPlanner()) {
                     if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
                         $this->userTypeConverter->draftsmanDiscr($person);
-                        // aqui le pongo el discrimitator de draftsman nada mas
-                        $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
-                        if (null !== $rol) {
-                            $user->addRole($rol);
-                        }
+                        $this->draftsmanRole($user);
                     }
                 }
-
-                $role = $this->roleRepository->find($request->request->get('role'));
             }
 
+            $role = $this->roleRepository->find($request->request->get('role'));
             assert($role instanceof Role);
             $user->addRole($role);
 
@@ -234,5 +223,16 @@ readonly class UserService
         $this->userRepository->save($user, true);
 
         return [$user, $action];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function draftsmanRole(User $user): void
+    {
+        $rol = $this->roleRepository->findOneBy(['name' => Role::ROLE_DRAFTSMAN]);
+        if (null !== $rol) {
+            $user->addRole($rol);
+        }
     }
 }

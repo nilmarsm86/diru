@@ -3,33 +3,20 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-    <div>
-        <strong>Proyectos:</strong>
-        {% if filter %}
-            <br>
-            <strong>Filtrado por:</strong> {{ filter }}
-        {% endif %}
+    {% from 'macros/pdf.html.twig' import two_columns %}
 
-        {% if type %}
-            <br>
-            <strong>Tipo:</strong> {{ type }}
-        {% endif %}
+    {% if filter %}
+        {{ two_columns('Filtrado por', filter) }}
+    {% endif %}
 
-        {% if state %}
-            <br>
-            <strong>Estado:</strong> {{ state }}
-        {% endif %}
-    </div>
+    {% if type %}
+        {{ two_columns('Tipo', type) }}
+    {% endif %}
+
+    {% if state %}
+        {{ two_columns('Estado', state) }}
+    {% endif %}
     <br>
-    <table>
-        {% block columns %}{% endblock %}
-        {% for project in paginator.getData() %}
-            {% block data %}{% endblock %}
-        {% else %}
-            <tr>
-                <td colspan="{{ colspan|default(6) }}">No se encontraron proyectos.</td>
-            </tr>
-        {% endfor %}
-    </table>
+    {% block data %}{% endblock %}
 {% endblock %}
 

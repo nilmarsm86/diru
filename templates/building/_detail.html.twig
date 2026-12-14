@@ -126,16 +126,20 @@
                         <ul class="px-0 list-unstyled">
                             {% for draftsman in building.getDraftsmans() %}
                                 <li>
-                                    <a href="#"
-                                        {{ stimulusController('modal-content-loader', {
-                                            url: path('app_person_show', {'id':draftsman.id, 'modal':'modal-load', 'state':'modal'}),
-                                            id: 'modal-load',
-                                            placeholder: 'Cargando...',
-                                            title: 'Proyectista',
-                                        }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
-                                    >
-                                        {{ draftsman.name }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
-                                    </a>
+                                    {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
+                                        <a href="#"
+                                            {{ stimulusController('modal-content-loader', {
+                                                url: path('app_person_show', {'id':draftsman.id, 'modal':'modal-load', 'state':'modal'}),
+                                                id: 'modal-load',
+                                                placeholder: 'Cargando...',
+                                                title: 'Proyectista',
+                                            }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
+                                        >
+                                            {{ draftsman.name }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                                        </a>
+                                    {% else %}
+                                        {{ draftsman.name }}
+                                    {% endif %}
                                 </li>
                             {% else %}
                                 <li class="text-danger">No tiene proyectistas asociados.</li>

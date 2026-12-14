@@ -61,29 +61,37 @@
                 <tr>
                     <th>Municipio:</th>
                     <td>
-                        <a href="#" {{ stimulusController('modal-content-loader', {
+                        {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
+                            <a href="#" {{ stimulusController('modal-content-loader', {
                                 url: path('app_municipality_show', {'id':investment.municipality.id, 'modal':'modal-load', 'state':'modal'}),
                                 id: 'modal-load',
                                 placeholder: 'Cargando...',
                                 title: 'Detalles de la ciudad',
                             }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
                             >
-                            {{ investment.getMunicipalityName() }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
-                        </a>
+                                {{ investment.getMunicipalityName() }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                            </a>
+                        {% else %}
+                            {{ investment.getMunicipalityName() }}
+                        {% endif %}
                     </td>
                 </tr>
                 <tr>
                     <th>Provincia:</th>
                     <td>
-                        <a href="#" {{ stimulusController('modal-content-loader', {
+                        {% if is_granted(constant('App\\Entity\\Role::ROLE_ADMIN')) %}
+                            <a href="#" {{ stimulusController('modal-content-loader', {
                                 url: path('app_province_show', {'id':investment.municipality.province.id, 'modal':'modal-load', 'state':'modal'}),
                                 id: 'modal-load',
                                 placeholder: 'Cargando...',
                                 title: 'Detalles de la ciudad',
                             }) }} {{ stimulusTarget('modal-content-loader', 'button') }}
                             >
-                            {{ investment.getProvinceName() }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
-                        </a>
+                                {{ investment.getProvinceName() }} {{ ux_icon('bx:link-external', {class:'bi'}) }}
+                            </a>
+                        {% else %}
+                            {{ investment.getProvinceName() }}
+                        {% endif %}
                     </td>
                 </tr>
                 {% for project in investment.projects %}

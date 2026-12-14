@@ -12,7 +12,7 @@
             <span>&nbsp;({{ money(project.getPrice(), project.currency.code) }})</span>
         {% endif %}
 
-        <div class="col d-grid gap-2 d-md-flex justify-content-md-end summary-btn-bar">
+        <div class="col d-grid gap-2 d-md-flex justify-content-md-end">
             {% if project.id is not null %}
                 <div class="btn-group" role="group" aria-label="Regulaciones Urbanas">
                     <button
@@ -27,21 +27,23 @@
                     >
                         Regulaciones
                     </button>
-                    <button
-                        class="btn text-decoration-none btn-sm btn-primary show"
-                        {{ stimulusController('modal-content-loader', {
-                            url: path('app_project_urban_regulation_new', {'project': project.id, 'state':'modal', 'modal':'modal-load'}),
-                            id: 'modal-load',
-                            placeholder: 'Cargando...',
-                            title: 'Agregar regulación al proyecto',
-                        }) }}
-                        {{ stimulusTarget('modal-content-loader', 'button') }}
-                    >
-                        {{ ux_icon('bi:plus-lg', {'class':'bi'}) }}
-                    </button>
+                    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                        <button
+                            class="btn text-decoration-none btn-sm btn-primary show"
+                            {{ stimulusController('modal-content-loader', {
+                                url: path('app_project_urban_regulation_new', {'project': project.id, 'state':'modal', 'modal':'modal-load'}),
+                                id: 'modal-load',
+                                placeholder: 'Cargando...',
+                                title: 'Agregar regulación al proyecto',
+                            }) }}
+                            {{ stimulusTarget('modal-content-loader', 'button') }}
+                        >
+                            {{ ux_icon('bi:plus-lg', {'class':'bi'}) }}
+                        </button>
+                    {% endif %}
                 </div>
 
-                <div class="btn-group" role="group" aria-label="Regulaciones Urbanas">
+                <div class="btn-group" role="group" aria-label="Obras">
                     <a
                         class="btn text-decoration-none btn-sm btn-primary"
                         href="{{ path('app_building_project', {'project': project.id}) }}"
@@ -83,14 +85,16 @@
                 </div>
             {% endif %}
 
-            {{ include('partials/_card_header_options.html.twig', {
-                goTo: 'app_project_new',
-                label: 'Nuevo',
-                title: 'Nuevo proyecto',
-                entity: project,
-                state: 'form',
-                showButton: (showButton is defined and showButton == true) ? true : false
-            }) }}
+            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                {{ include('partials/_card_header_options.html.twig', {
+                    goTo: 'app_project_new',
+                    label: 'Nuevo',
+                    title: 'Nuevo proyecto',
+                    entity: project,
+                    state: 'form',
+                    showButton: (showButton is defined and showButton == true) ? true : false
+                }) }}
+            {% endif %}
             {% if project.id is not null %}
                 {{ tableActionButton3(path('app_project_print', {'id':project.id} + app.request.query.all), 'bi:printer', '', 'Imprimir', '', 'btn-info') }}
             {% endif %}
@@ -99,6 +103,6 @@
     {% endblock %}
 
     {% block body %}
-{#        {{ component('ProjectForm', {modal:null, pro: project, ajax: ajax}) }}#}
+        {#        {{ component('ProjectForm', {modal:null, pro: project, ajax: ajax}) }} #}
     {% endblock %}
 {% endcomponent %}

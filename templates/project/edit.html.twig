@@ -24,10 +24,14 @@
         Proyecto
     </h2>
 
-    {{ tab([
+    {% set tabOptions = [
         {label: 'Dashboard', href: 'app_project_dashboard', icon: 'tabler:dashboard-filled'},
-        {label: 'Formulario', href: 'app_project_edit', icon: 'mdi:form'},
-    ], project) }}
+    ] %}
+
+    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+        {% set tabOptions = tabOptions|merge([{label: 'Formulario', href: 'app_project_edit', icon: 'mdi:form'}]) %}
+    {% endif %}
+    {{ tab(tabOptions, project) }}
 
     {{ include('project/'~tab~'.html.twig', {'showButton': true, 'title': title}) }}
 {% endblock %}

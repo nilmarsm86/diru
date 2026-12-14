@@ -25,7 +25,6 @@ use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
-#[IsGranted(Role::ROLE_DRAFTSMAN)]
 #[Route('/corporate/entity')]
 final class CorporateEntityController extends AbstractController
 {
@@ -77,6 +76,7 @@ final class CorporateEntityController extends AbstractController
      * @throws LoaderError
      */
     #[Route('/{id}', name: 'app_corporate_entity_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[IsGranted(Role::ROLE_CLIENT)]
     public function show(Request $request, CorporateEntity $corporateEntity, CrudActionService $crudActionService): Response
     {
         return $crudActionService->showAction($request, $corporateEntity, 'corporate_entity', 'corporate_entity', 'Detalles de la entidad');

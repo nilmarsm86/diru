@@ -61,7 +61,6 @@ final class ProjectController extends AbstractController
             }
 
             if (!$user->isPlanner() && !$user->isDraftsman()) {
-                // TODO: como se relacionan los inversionistas con sus proyectos u obras
                 $data = $projectRepository->findProjects($filter, $amountPerPage, $pageNumber, $type, $state);
             }
         } else {

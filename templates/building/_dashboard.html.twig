@@ -6,8 +6,7 @@
 } %}
 
     {% block header %}
-        {% if building.id is not null %}
-            &nbsp;
+        {% if building.id is not null %}            &nbsp;
             <span class="badge bg-success" data-bs-toggle="tooltip" title="Estado técnico" style="cursor: pointer;">
                 {{ building.getTechnicalStatus() }}
             </span>

@@ -19,11 +19,11 @@
             {% block tableHead %}
                 <tr>
                     <th>Nombre</th>
-                    <th data-bs-toggle="tooltip" data-bs-title="Valor aprobado total">V.A.T ({{ project.currency.code }}
-                        )
+                    <th data-bs-toggle="tooltip" data-bs-title="Valor aprobado total">
+                        V.A.T ({{ project.currency.code }})
                     </th>
-                    <th data-bs-toggle="tooltip" data-bs-title="Valor estimado total">V.E.T ({{ project.currency.code }}
-                        )
+                    <th data-bs-toggle="tooltip" data-bs-title="Valor estimado total">
+                        V.E.T ({{ project.currency.code }})
                     </th>
                     <th>Existente</th>
                     {% if app.request.query.get('state') == '' %}
@@ -87,16 +87,23 @@
                         <td>{{ money(building.getPrice(), building.project.currency.code) }}</td>
                         <td class="text-end">
                             {{ tableActionButton3(path('app_building_show', {'id': building.id}), 'bi:eye', '', 'Detalle de la obra', stimulusAction('twig/table/table', 'selectElement:prevent', null, {url:path('app_building_show', {'id': building.id})}), 'btn-link') }}
-                            {{ tableActionButton3(path('app_building_edit', {'id': building.id, 'project': building.project.id}), 'fa:edit', '', 'Editar obra', '', 'btn-link') }}
 
-                            {{ component('DeleteForm', {
-                                path: path('app_building_delete', {'id': building.id}),
-                                confirm: 'Está seguro que desea eliminar la obra?',
-                                token: 'delete' ~ building.id,
-                                title: 'Eliminar obra',
-                                icon: 'bi:trash',
-                                cssClass: 'btn-link text-danger'
-                            }) }}
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) == false %}
+                                {{ tableActionButton3(path('app_building_dashboard', {'id': building.id, 'project': building.project.id}), 'tabler:dashboard-filled', '', 'Dashboard', '', 'btn-link') }}
+                            {% endif %}
+
+                            {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                                {{ tableActionButton3(path('app_building_edit', {'id': building.id, 'project': building.project.id}), 'fa:edit', '', 'Editar obra', '', 'btn-link') }}
+
+                                {{ component('DeleteForm', {
+                                    path: path('app_building_delete', {'id': building.id}),
+                                    confirm: 'Está seguro que desea eliminar la obra?',
+                                    token: 'delete' ~ building.id,
+                                    title: 'Eliminar obra',
+                                    icon: 'bi:trash',
+                                    cssClass: 'btn-link text-danger'
+                                }) }}
+                            {% endif %}
                         </td>
                     </tr>
                 {% else %}

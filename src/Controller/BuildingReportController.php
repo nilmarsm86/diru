@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted(Role::ROLE_DRAFTSMAN)]
+// #[IsGranted(Role::ROLE_DRAFTSMAN)]
 #[Route('/building/report')]
 final class BuildingReportController extends AbstractController
 {

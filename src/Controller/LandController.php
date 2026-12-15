@@ -17,7 +17,7 @@ use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
-#[IsGranted(Role::ROLE_DRAFTSMAN)]
+// #[IsGranted(Role::ROLE_DRAFTSMAN)]
 #[Route('/land')]
 final class LandController extends AbstractController
 {

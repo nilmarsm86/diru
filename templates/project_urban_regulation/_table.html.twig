@@ -33,24 +33,25 @@
                     }) ~ stimulusTarget('modal-content-loader', 'button') %}
                     {{ tableActionButton3(path('app_project_urban_regulation_show', {'id': project_urban_regulation.id, 'project':project}), 'bi:eye', '', 'Detalle de la regulación', action_show, 'btn-link') }}
 
+                    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+                        {% set action_edit= stimulusController('modal-content-loader', {
+                            url: path('app_project_urban_regulation_edit', {'id': project_urban_regulation.id, 'project':project, 'modal':'modal-load', 'state':'modal'}),
+                            id: 'modal-load',
+                            placeholder: 'Cargando...',
+                            title: 'Editar regulación urbana',
+                        }) ~ stimulusTarget('modal-content-loader', 'button') %}
+                        {{ tableActionButton3(path('app_project_urban_regulation_edit', {'id': project_urban_regulation.id, 'project':project}), 'fa:edit', '', 'Editar regulación urbana', action_edit, 'btn-link') }}
 
-                    {% set action_edit= stimulusController('modal-content-loader', {
-                        url: path('app_project_urban_regulation_edit', {'id': project_urban_regulation.id, 'project':project, 'modal':'modal-load', 'state':'modal'}),
-                        id: 'modal-load',
-                        placeholder: 'Cargando...',
-                        title: 'Editar regulación urbana',
-                    }) ~ stimulusTarget('modal-content-loader', 'button') %}
-                    {{ tableActionButton3(path('app_project_urban_regulation_edit', {'id': project_urban_regulation.id, 'project':project}), 'fa:edit', '', 'Editar regulación urbana', action_edit, 'btn-link') }}
-
-                    {{ component('DeleteForm', {
-                        path: path('app_project_urban_regulation_delete', {'id': project_urban_regulation.id, 'project': project}),
-                        confirm: 'Está seguro que desea eliminar la regulación urbana del proyecto?',
-                        token: 'delete' ~ project_urban_regulation.id,
-                        title: 'Eliminar regulación urbana del proyecto',
-                        icon: 'bi:trash',
-                        cssClass: 'btn-link text-danger',
-                        inModal: true
-                    }) }}
+                        {{ component('DeleteForm', {
+                            path: path('app_project_urban_regulation_delete', {'id': project_urban_regulation.id, 'project': project}),
+                            confirm: 'Está seguro que desea eliminar la regulación urbana del proyecto?',
+                            token: 'delete' ~ project_urban_regulation.id,
+                            title: 'Eliminar regulación urbana del proyecto',
+                            icon: 'bi:trash',
+                            cssClass: 'btn-link text-danger',
+                            inModal: true
+                        }) }}
+                    {% endif %}
                 </td>
             </tr>
         {% else %}

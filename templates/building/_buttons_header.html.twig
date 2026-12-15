@@ -173,27 +173,52 @@
     {% endif %}
 
     {% if building.id is not null %}
-        {% if building.land is null %}
-            {% set urlPath = path('app_land_new', {'building': building.id, 'modal' : 'modal-load'}) %}
+        {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+            {% if building.land is null %}
+                {% set urlPath = path('app_land_new', {'building': building.id, 'modal' : 'modal-load'}) %}
+            {% else %}
+                {% set urlPath = path('app_land_edit', {'building': building.id, 'modal' : 'modal-load', 'id':building.land.id}) %}
+            {% endif %}
         {% else %}
-            {% set urlPath = path('app_land_edit', {'building': building.id, 'modal' : 'modal-load', 'id':building.land.id}) %}
+            {% if building.land is null %}
+                {% component 'Modal:Alert' with {
+                    title: 'Alerta',
+                    id: building.id ~ '_land',
+                    text: 'Aun no se han establecido los datos del terreno.',
+                    href: '',
+                } %}
+                {% endcomponent %}
+            {% else %}
+                {% set urlPath = path('app_land_show', {'building': building.id, 'modal' : 'modal-load', 'id':building.land.id, 'state' : 'modal'}) %}
+            {% endif %}
         {% endif %}
 
-        <button class="btn btn-sm btn-primary"
-                title="Datos generales del terreno"
-            {{ stimulusTarget('modal-content-loader', 'button') }}
-            {{ stimulusController('modal-content-loader', {
-                url: urlPath,
-                id: 'modal-load',
-                placeholder: 'Cargando...',
-                title: 'Datos generales del terreno',
-            }) }}
-        >
-            {{ ux_icon('mdi:land-plots-marker', {'class':'bi'}) }}
-            Datos generales del terreno
-        </button>
+        {% if urlPath is defined %}
+            <button class="btn btn-sm btn-primary"
+                    title="Datos generales del terreno"
+                {{ stimulusTarget('modal-content-loader', 'button') }}
+                {{ stimulusController('modal-content-loader', {
+                    url: urlPath,
+                    id: 'modal-load',
+                    placeholder: 'Cargando...',
+                    title: 'Datos generales del terreno',
+                }) }}
+            >
+                {{ ux_icon('mdi:land-plots-marker', {'class':'bi'}) }}
+                Datos generales del terreno
+            </button>
+        {% else %}
+            <button
+                class="btn btn-sm btn-primary" title="Datos generales del terreno"
+                type="button" title="Datos generales del terreno"
+                data-bs-target="#{{ building.id ~ '_land' }}" data-bs-toggle="modal"
+            >
+                {{ ux_icon('mdi:land-plots-marker', {'class':'bi'}) }}
+                Datos generales del terreno
+            </button>
+        {% endif %}
     {% endif %}
     {% if building.project is not null %}
-        {{ tableActionButton3(path('app_project_edit', {'id':building.project.id}), 'bi:table', 'Proyecto', 'Proyecto') }}
+        {{ tableActionButton3(path('app_project_dashboard', {'id':building.project.id}), 'bi:table', 'Proyecto', 'Proyecto') }}
     {% endif %}
 </div>

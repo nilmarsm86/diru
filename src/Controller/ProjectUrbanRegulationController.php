@@ -19,11 +19,11 @@ use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
-#[IsGranted(Role::ROLE_DRAFTSMAN)]
 #[Route('/project/urban/regulation')]
 final class ProjectUrbanRegulationController extends AbstractController
 {
     #[Route('/{project}', name: 'app_project_urban_regulation_index', methods: ['GET'])]
+    #[IsGranted(Role::ROLE_CLIENT)]
     public function index(Request $request, RouterInterface $router, ProjectUrbanRegulationRepository $projectUrbanRegulationRepository, Project $project): Response
     {
         $filter = $request->query->get('filter', '');

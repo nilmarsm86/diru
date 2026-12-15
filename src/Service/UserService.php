@@ -11,6 +11,9 @@ use App\Form\ProfilePasswordType;
 use App\Repository\RoleRepository;
 use App\Repository\UserRepository;
 use App\Service\Person\UserTypeConverter;
+use Doctrine\DBAL\Exception;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\OptimisticLockException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Form;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -40,6 +43,9 @@ readonly class UserService
      * Add role to user.
      *
      * @return array<mixed>
+     *
+     * @throws ORMException
+     * @throws \Throwable
      */
     public function addRole(Request $request): array
     {
@@ -54,58 +60,27 @@ readonly class UserService
             /** @var Person $person */
             $person = $user->getPerson();
 
-            if (Role::ROLE_PLANNER === $role?->getName()) {
-                if ($user->isClient() || $user->isInvestor()) {
-                    $user = $this->userTypeConverter->userToPlanner($user);
-                }
-                /*if(!$user->isPlanner()){
-                    $user = $this->userTypeConverter->draftsmanDiscr($person);
-                }else{
-                    $user = $this->userTypeConverter->userToDraftsman($user);
-                }*/
+            $user = match ($role?->getName()) {
+                Role::ROLE_CLIENT => $user,
+                Role::ROLE_INVESTOR => $user,
+                Role::ROLE_PLANNER => $this->addPlanner($user),
+                Role::ROLE_DRAFTSMAN => $this->addDraftsman($user, $person),
+                Role::ROLE_DIRECTOR => $this->addOthers($user, $person),
+                Role::ROLE_ADMIN => $this->addOthers($user, $person),
+                default => $user,
+            };
 
-                //                $role = $this->roleRepository->find($request->request->get('role'));
-            }
+            //            if (Role::ROLE_PLANNER === $role?->getName()) {
+            //                $user = $this->addPlanner($user);
+            //            }
 
-            if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
-                if ($user->isClient() || $user->isInvestor()) {
-                    $user = $this->userTypeConverter->userToDraftsman($user);
-                }
+            //            if (Role::ROLE_DRAFTSMAN === $role?->getName()) {
+            //                $user = $this->addDraftsman($user, $person);
+            //            }
 
-                if ($user->isPlanner()) {
-                    $user = $this->userTypeConverter->plannerToDraftsman($person);
-                }
-
-                //                $role = $this->roleRepository->find($request->request->get('role'));
-            }
-
-            if (in_array($role?->getName(), [Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
-                if ($user->isClient()) {
-                    $user = $this->userTypeConverter->userToDraftsman($user);
-                    $this->investorRole($user);
-                    $this->plannerRole($user);
-                    $this->draftsmanRole($user);
-                }
-
-                if ($user->isInvestor()) {
-                    $user = $this->userTypeConverter->userToDraftsman($user);
-                    $this->plannerRole($user);
-                    $this->draftsmanRole($user);
-                }
-
-                if ($user->isPlanner()) {
-                    $user = $this->userTypeConverter->plannerToDraftsman($person);
-                    $this->investorRole($user);
-                    $this->draftsmanRole($user);
-                }
-
-                if (!$user->isClient() && $user->isInvestor() && !$user->isPlanner()) {
-                    if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
-                        $this->userTypeConverter->draftsmanDiscr($person);
-                        $this->draftsmanRole($user);
-                    }
-                }
-            }
+            //            if (in_array($role?->getName(), [Role::ROLE_DIRECTOR, Role::ROLE_ADMIN], true)) {
+            //                $user = $this->addOthers($user, $person);
+            //            }
 
             $role = $this->roleRepository->find($request->request->get('role'));
             assert($role instanceof Role);
@@ -123,6 +98,9 @@ readonly class UserService
      * Remove role from user.
      *
      * @return array<mixed>
+     *
+     * @throws ORMException
+     * @throws \Throwable
      */
     public function removeRole(Request $request, bool $authorize): array
     {
@@ -265,5 +243,85 @@ readonly class UserService
         if (null !== $rol) {
             $user->addRole($rol);
         }
+    }
+
+    /**
+     * @throws Exception
+     * @throws ORMException
+     * @throws OptimisticLockException
+     * @throws \Throwable
+     */
+    public function addPlanner(User $user): User
+    {
+        if ($user->isClient() || $user->isInvestor()) {
+            $user = $this->userTypeConverter->userToPlanner($user);
+        }
+
+        return $user;
+        /*if(!$user->isPlanner()){
+            $user = $this->userTypeConverter->draftsmanDiscr($person);
+        }else{
+            $user = $this->userTypeConverter->userToDraftsman($user);
+        }*/
+
+        //                $role = $this->roleRepository->find($request->request->get('role'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws ORMException
+     * @throws OptimisticLockException
+     * @throws \Throwable
+     */
+    public function addDraftsman(User $user, Person $person): User
+    {
+        if ($user->isClient() || $user->isInvestor()) {
+            $user = $this->userTypeConverter->userToDraftsman($user);
+        }
+
+        if ($user->isPlanner()) {
+            $user = $this->userTypeConverter->plannerToDraftsman($person);
+        }
+
+        return $user;
+
+        //                $role = $this->roleRepository->find($request->request->get('role'));
+    }
+
+    /**
+     * @throws Exception
+     * @throws ORMException
+     * @throws OptimisticLockException
+     * @throws \Throwable
+     */
+    public function addOthers(User $user, Person $person): User
+    {
+        if ($user->isClient()) {
+            $user = $this->userTypeConverter->userToDraftsman($user);
+            $this->investorRole($user);
+            $this->plannerRole($user);
+            $this->draftsmanRole($user);
+        }
+
+        if ($user->isInvestor()) {
+            $user = $this->userTypeConverter->userToDraftsman($user);
+            $this->plannerRole($user);
+            $this->draftsmanRole($user);
+        }
+
+        if ($user->isPlanner()) {
+            $user = $this->userTypeConverter->plannerToDraftsman($person);
+            $this->investorRole($user);
+            $this->draftsmanRole($user);
+        }
+
+        if (!$user->isClient() && $user->isInvestor() && !$user->isPlanner()) {
+            if (!in_array(Role::ROLE_DRAFTSMAN, $user->getRoles(), true)) {
+                $this->userTypeConverter->draftsmanDiscr($person);
+                $this->draftsmanRole($user);
+            }
+        }
+
+        return $user;
     }
 }

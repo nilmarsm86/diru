@@ -4,8 +4,11 @@ namespace App\Form;
 
 use App\Entity\Representative;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -60,6 +63,10 @@ class RepresentativeType extends AbstractType
                     'placeholder' => 'Correo del representante',
                 ],
             ]);
+
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
+            $this->onPreSetData($event);
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -70,5 +77,20 @@ class RepresentativeType extends AbstractType
                 'novalidate' => 'novalidate',
             ],
         ]);
+    }
+
+    private function onPreSetData(FormEvent $event): void
+    {
+        $form = $event->getForm();
+        /** @var Representative $representative */
+        $representative = $event->getData();
+
+        if (null === $representative->getId()) {
+            $form->add('isInvestor', CheckboxType::class, [
+                'label' => 'Es inversor:',
+                'mapped' => false,
+                'required' => false,
+            ]);
+        }
     }
 }

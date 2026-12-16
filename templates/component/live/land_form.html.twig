@@ -14,7 +14,7 @@
         }) }}
     {% endif %}
 
-    <p><strong>Área Libre de Terreno (A.L.T):</strong> {{ this.l.getFreeArea() }}m<sup>2</sup></p>
+    <p><strong>Área Libre de Terreno (A.L.T):</strong> {{ this.l.getFreeArea()|number_format(2) }}m<sup>2</sup></p>
 
     {{ form_start(form, {
         attr: {
@@ -54,7 +54,7 @@
         <div class="col">
             <details
                 class="collection" {{ stimulusTarget('live/land-form', 'details') }} open
-                style="visibility: {% if this.building.isNew() == true or this.building.isNew() is null %}hidden{% else %}visible{% endif %};">
+                style="visibility: {% if this.building.isNew() == true or this.building.isNew() is null %}hidden{% else %}visible{% endif %}">
                 <summary class="collection">
                     <div class="row summary-btn-lis">
                         <div class="col">Área intervenida:</div>
@@ -97,8 +97,18 @@
         </div>
     </div>
 
+{#    <div class="mb-0 row" style="margin-top: {% if this.building.isNew() == true or this.building.isNew() is null %}-170{% else %}0{% endif %}px">#}
     <div class="mb-0 row">
         <div class="col">
+
+            {{ form_row(form.micro) }}
+            {# TODO: crear una funcion para mostrar errores de subida de archivos #}
+            {% if pdfErrors is not empty %}
+                {% for error in pdfErrors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+            {% endif %}
+
             {% if l.microlocalization is not null %}
                 <a type="button" class="btn btn-primary"
                    href="{{ absolute_url(constant('App\\Entity\\Land::MICROLOCALIZATION')~l.microlocalization) }}"
@@ -110,17 +120,17 @@
                 <br>
                 <br>
             {% endif %}
-            {{ form_row(form.micro) }}
+        </div>
+
+        <div class="col {% if l.photo is not null %}text-end{% endif %}">
+            {{ form_row(form.picture) }}
             {# TODO: crear una funcion para mostrar errores de subida de archivos #}
-            {% if pdfErrors is not empty %}
-                {% for error in pdfErrors %}
+            {% if pictureErrors is not empty %}
+                {% for error in pictureErrors %}
                     <div class="invalid-feedback d-block">{{ error }}</div>
                 {% endfor %}
             {% endif %}
 
-        </div>
-
-        <div class="col {% if l.photo is not null %}text-end{% endif %}">
             {% if l.photo is not null %}
                 <a type="button" class="btn btn-primary"
                    href="{{ absolute_url(constant('App\\Entity\\Land::PHOTO')~l.photo) }}" data-bs-toggle="tooltip"
@@ -131,14 +141,6 @@
                 <br>
                 <br>
             {% endif %}
-            {{ form_row(form.picture) }}
-            {# TODO: crear una funcion para mostrar errores de subida de archivos #}
-            {% if pictureErrors is not empty %}
-                {% for error in pictureErrors %}
-                    <div class="invalid-feedback d-block">{{ error }}</div>
-                {% endfor %}
-            {% endif %}
-
         </div>
     </div>
 

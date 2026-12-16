@@ -21,24 +21,61 @@
             <table class="table table-hover">
                 <tbody>
                 <tr>
-                    <th>Área de terreno</th>
-                    <td>{{ land.landArea }}</td>
+                    <th>Área libre del terreno (m<sup>2</sup>)</th>
+                    <td>{{ land.getFreeArea()|number_format(2) }}</td>
                 </tr>
                 <tr>
-                    <th>OccupiedArea</th>
-                    <td>{{ land.occupiedArea }}</td>
+                    <th>Área de terreno (m<sup>2</sup>)</th>
+                    <td>{{ land.landArea|number_format(2) }}</td>
                 </tr>
                 <tr>
-                    <th>Perímetro de terreno</th>
-                    <td>{{ land.perimeter }}</td>
+                    <th>Hectáreas (ha)</th>
+                    <td>{{ land.getHectare()|number_format(2) }}</td>
                 </tr>
                 <tr>
-                    <th>Photo</th>
-                    <td>{{ land.photo }}</td>
+                    <th>Área Ocupada (m<sup>2</sup>)</th>
+                    <td>{{ land.occupiedArea|number_format(2) }}</td>
+                </tr>
+                <tr>
+                    <th>COS (%)</th>
+                    <td>{{ land.building.getCos()|number_format(2) }}</td>
+                </tr>
+                <tr>
+                    <th>Perímetro de terreno (m)</th>
+                    <td>{{ land.perimeter|number_format(2) }}</td>
+                </tr>
+                <tr>
+                    <th>Plantas</th>
+                    <td>{{ land.floor }}</td>
                 </tr>
                 <tr>
                     <th>Microlocalization</th>
-                    <td>{{ land.microlocalization }}</td>
+                    <td>
+                        {% if land.microlocalization is not null %}
+                            <a type="button" class="btn btn-primary"
+                               href="{{ absolute_url(constant('App\\Entity\\Land::MICROLOCALIZATION')~land.microlocalization) }}"
+                               data-bs-toggle="tooltip"
+                               title="Descargar documento de microlocalización" download="{{ land.microlocalization }}">
+                                {{ ux_icon('bi:download', {class:'bi'}) }}
+                                Microlocalización
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Foto</th>
+                    <td>
+                        {% if land.photo is not null %}
+                            <a type="button" class="btn btn-primary"
+                               href="{{ absolute_url(constant('App\\Entity\\Land::PHOTO')~land.photo) }}" data-bs-toggle="tooltip"
+                               title="Foto del terreno" download="{{ land.photo }}" style="padding-left: 12px;padding-right: 12px;">
+                                {{ ux_icon('bi:download', {class:'bi'}) }}
+                                Foto del terreno
+                            </a>
+                            <br>
+                            <br>
+                        {% endif %}
+                    </td>
                 </tr>
                 </tbody>
             </table>

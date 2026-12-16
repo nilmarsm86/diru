@@ -19,6 +19,25 @@
     <div class="mb-0 row">
         <div class="col">
             {{ form_row(form.person.identificationNumber) }}
+            {#            <div class="mb-3"> #}
+            {#                <label for="individual_client_person_identificationNumber" class="form-label required">Carnet de identidad:</label> #}
+            {#                {{ form_label(form.person.identificationNumber) }} #}
+            {#                <input type="text" id="individual_client_person_identificationNumber" name="individual_client[person][identificationNumber]" required="required" maxlength="255" placeholder="Carnet de identidad" class="form-control is-invalid" value="86122308644"> #}
+            {#                {{ form_widget(form.person.identificationNumber) }} #}
+            {#                {% if form_errors(form.person.identificationNumber) %} #}
+            {#                    {{  form_errors(form.person.identificationNumber) }} #}
+            {#                    <a href="#" #}
+            {#                        {{ stimulusController('modal-content-loader', { #}
+            {#                            url: path('app_person_show', {'id':19, 'modal':'modal-load', 'state':'modal'}), #}
+            {#                            id: 'modal-load', #}
+            {#                            placeholder: 'Cargando...', #}
+            {#                            title: 'Detalle de la persona', #}
+            {#                        }) }} {{ stimulusTarget('modal-content-loader', 'button') }} #}
+            {#                    > #}
+            {#                        Ver detalle {{ ux_icon('bx:link-external', {class:'bi'}) }} #}
+            {#                    </a> #}
+            {#                {% endif %} #}
+            {#            </div> #}
         </div>
         <div class="col">
             {{ form_row(form.person.passport) }}
@@ -48,6 +67,10 @@
         <br>
         {{ form_row(form.representative) }}
     </details>
+
+    {% if form.isInvestor is defined %}
+        {{ form_row(form.isInvestor) }}
+    {% endif %}
 
     <div class="row mb-3">
         <div class="col-sm-12">

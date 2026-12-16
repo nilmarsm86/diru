@@ -63,24 +63,27 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $sessionToken = null;
 
-    public function __construct(string $name, string $lastname, string $username, string $password, ?string $identificationNumber, ?string $phone, ?string $email, bool $isDraftsman = false, bool $isPlanner = false)
+    public function __construct(?string $name = null, ?string $lastname = null, ?string $username = null, ?string $password = null, ?string $identificationNumber = null, ?string $phone = null, ?string $email = null, bool $isDraftsman = false, bool $isPlanner = false)
     {
-        if ($isPlanner) {
-            $this->person = new Planner();
-        } else {
-            $this->person = ($isDraftsman) ? new Draftsman() : new Person();
+        if (null !== $name) {
+            if ($isPlanner) {
+                $this->person = new Planner();
+            } else {
+                $this->person = ($isDraftsman) ? new Draftsman() : new Person();
+            }
+
+            $this->person->setName($name);
+            $this->person->setLastname($lastname);
+            $this->person->setIdentificationNumber($identificationNumber);
+
+            $this->username = $username;
+            $this->password = $password;
+            $this->phone = $phone;
+            $this->email = $email;
+            $this->deactivate();
         }
 
-        $this->person->setName($name);
-        $this->person->setLastname($lastname);
-        $this->person->setIdentificationNumber($identificationNumber);
-
-        $this->username = $username;
-        $this->password = $password;
-        $this->phone = $phone;
-        $this->email = $email;
         $this->roles = new ArrayCollection();
-        $this->deactivate();
     }
 
     public function getId(): ?int

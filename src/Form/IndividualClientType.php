@@ -7,6 +7,7 @@ use App\Entity\Representative;
 use App\Form\Types\EntityPlusType;
 use App\Form\Types\StreetAddressType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
@@ -53,8 +54,7 @@ class IndividualClientType extends AbstractType
                 'municipality' => $options['municipality'],
                 'mapped' => false,
                 'live_form' => $options['live_form'],
-            ])
-        ;
+            ]);
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             $this->onPreSetData($event);
@@ -85,6 +85,8 @@ class IndividualClientType extends AbstractType
     private function onPreSetData(FormEvent $event): void
     {
         $form = $event->getForm();
+        /** @var IndividualClient $ic */
+        $ic = $event->getData();
 
         $form->add('representative', EntityPlusType::class, [
             'class' => Representative::class,
@@ -100,5 +102,13 @@ class IndividualClientType extends AbstractType
             'add_id' => 'modal-load',
             'add_url' => $this->router->generate('app_representative_new', ['modal' => 'modal-load']),
         ]);
+
+        if (null === $ic->getId()) {
+            $form->add('isInvestor', CheckboxType::class, [
+                'label' => 'Es inversor',
+                'mapped' => false,
+                'required' => false,
+            ]);
+        }
     }
 }

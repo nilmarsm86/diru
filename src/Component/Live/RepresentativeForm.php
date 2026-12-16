@@ -4,11 +4,16 @@ namespace App\Component\Live;
 
 use App\Component\Live\Traits\ComponentForm;
 use App\Entity\Representative;
+use App\Entity\Role;
+use App\Entity\User;
 use App\Form\RepresentativeType;
 use App\Repository\RepresentativeRepository;
+use App\Repository\RoleRepository;
+use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -50,9 +55,15 @@ final class RepresentativeForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(RepresentativeRepository $representativeRepository): ?Response
+    public function save(RepresentativeRepository $representativeRepository,
+        UserRepository $userRepository,
+        RoleRepository $roleRepository,
+        UserPasswordHasherInterface $userPasswordHasher): ?Response
     {
         $successMsg = (is_null($this->per?->getId())) ? 'Se ha agregado el representante.' : 'Se ha modificado el representante.'; // TODO: personalizar los mensajes
+
+        /** @var array<string, array<string, mixed>> $formValues */
+        $formValues = $this->formValues;
 
         $this->submitForm();
 
@@ -61,6 +72,12 @@ final class RepresentativeForm extends AbstractController
             $representative = $this->getForm()->getData();
 
             $representativeRepository->save($representative, true);
+
+            if ((bool) $formValues['isInvestor']) {
+                $this->createInvestor($representative, $userRepository, $roleRepository, $userPasswordHasher);
+            } else {
+                $this->createClient($representative, $userRepository, $roleRepository, $userPasswordHasher);
+            }
 
             $this->per = new Representative();
             if (!is_null($this->modal)) {
@@ -83,5 +100,58 @@ final class RepresentativeForm extends AbstractController
         }
 
         return null;
+    }
+
+    private function createInvestor(Representative $representative, UserRepository $userRepository, RoleRepository $roleRepository, UserPasswordHasherInterface $userPasswordHasher): void
+    {
+        $email = (string) $representative->getEmail();
+        $username = strstr($email, '@', true);
+        if ((bool) $username) {
+            $investorUser = $userRepository->findOneBy(['username' => $username]);
+            if (is_null($investorUser)) {
+                /** @var Role $clientRole */
+                $clientRole = $roleRepository->findOneBy(['name' => Role::ROLE_CLIENT]);
+                /** @var Role $investorRole */
+                $investorRole = $roleRepository->findOneBy(['name' => Role::ROLE_INVESTOR]);
+
+                $user = new User();
+                $user->setPerson($representative);
+                $user->setUsername($username);
+                $user->setEmail($email);
+                $user->setPassword($username);
+                $user->setPhone($representative->getPhone());
+                $user->addRole($clientRole);
+                $user->addRole($investorRole);
+                $user->changePassword($userPasswordHasher);
+                $user->activate();
+
+                $userRepository->save($user, true);
+            }
+        }
+    }
+
+    private function createClient(Representative $representative, UserRepository $userRepository, RoleRepository $roleRepository, UserPasswordHasherInterface $userPasswordHasher): void
+    {
+        $email = (string) $representative->getEmail();
+        $username = strstr($email, '@', true);
+        if ((bool) $username) {
+            $investorUser = $userRepository->findOneBy(['username' => $username]);
+            if (is_null($investorUser)) {
+                /** @var Role $clientRole */
+                $clientRole = $roleRepository->findOneBy(['name' => Role::ROLE_CLIENT]);
+
+                $user = new User();
+                $user->setPerson($representative);
+                $user->setUsername($username);
+                $user->setEmail($email);
+                $user->setPassword($username);
+                $user->setPhone($representative->getPhone());
+                $user->addRole($clientRole);
+                $user->changePassword($userPasswordHasher);
+                $user->deactivate();
+
+                $userRepository->save($user, true);
+            }
+        }
     }
 }

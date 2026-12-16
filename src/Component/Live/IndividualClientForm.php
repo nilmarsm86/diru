@@ -6,14 +6,20 @@ use App\Component\Live\Traits\AddressPreValueTrait;
 use App\Component\Live\Traits\ComponentForm;
 use App\Entity\IndividualClient;
 use App\Entity\Person;
+use App\Entity\Role;
+use App\Entity\User;
 use App\Form\IndividualClientType;
 use App\Repository\IndividualClientRepository;
 use App\Repository\MunicipalityRepository;
+use App\Repository\PersonRepository;
 use App\Repository\ProvinceRepository;
 use App\Repository\RepresentativeRepository;
+use App\Repository\RoleRepository;
+use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -57,6 +63,7 @@ final class IndividualClientForm extends AbstractController
     public function __construct(
         protected readonly ProvinceRepository $provinceRepository,
         protected readonly MunicipalityRepository $municipalityRepository,
+        protected readonly PersonRepository $personRepository,
     ) {
     }
 
@@ -74,7 +81,13 @@ final class IndividualClientForm extends AbstractController
         $formValues = $this->formValues;
         $person = $individualClient->getPerson();
         if (null === $person) {
-            $person = new Person();
+            /** @var string $identificationNumber */
+            $identificationNumber = $formValues['person']['identificationNumber'];
+
+            $person = $this->personRepository->findOneBy(['identificationNumber' => $identificationNumber]);
+            if (null === $person) {
+                $person = new Person();
+            }
         }
 
         /** @var string $name */
@@ -215,7 +228,11 @@ final class IndividualClientForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(IndividualClientRepository $individualClientRepository, RepresentativeRepository $representativeRepository): ?Response
+    public function save(IndividualClientRepository $individualClientRepository,
+        RepresentativeRepository $representativeRepository,
+        UserRepository $userRepository,
+        RoleRepository $roleRepository,
+        UserPasswordHasherInterface $userPasswordHasher): ?Response
     {
         $this->preValue();
 
@@ -247,6 +264,14 @@ final class IndividualClientForm extends AbstractController
 
             $individualClientRepository->save($ic, true);
 
+            if (isset($formValues['isInvestor'])) {
+                if (true === $formValues['isInvestor']) {
+                    $this->createInvestor($ic, $userRepository, $roleRepository, $userPasswordHasher);
+                } else {
+                    $this->createClient($ic, $userRepository, $roleRepository, $userPasswordHasher);
+                }
+            }
+
             $this->ic = new IndividualClient();
             if (!is_null($this->modal)) {
                 $this->modalManage($ic, 'Se ha seleccionado el nuevo cliente personal agregado.', [
@@ -275,4 +300,57 @@ final class IndividualClientForm extends AbstractController
     //    {
     //        return 'norender|*';
     //    }
+
+    private function createInvestor(IndividualClient $ic, UserRepository $userRepository, RoleRepository $roleRepository, UserPasswordHasherInterface $userPasswordHasher): void
+    {
+        $email = (string) $ic->getEmail();
+        $username = strstr($email, '@', true);
+        if ((bool) $username) {
+            $investorUser = $userRepository->findOneBy(['username' => $username]);
+            if (is_null($investorUser)) {
+                /** @var Role $clientRole */
+                $clientRole = $roleRepository->findOneBy(['name' => Role::ROLE_CLIENT]);
+                /** @var Role $investorRole */
+                $investorRole = $roleRepository->findOneBy(['name' => Role::ROLE_INVESTOR]);
+
+                $user = new User();
+                $user->setPerson($ic->getPerson());
+                $user->setUsername($username);
+                $user->setEmail($email);
+                $user->setPassword($username);
+                $user->setPhone($ic->getPhone());
+                $user->addRole($clientRole);
+                $user->addRole($investorRole);
+                $user->changePassword($userPasswordHasher);
+                $user->activate();
+
+                $userRepository->save($user, true);
+            }
+        }
+    }
+
+    private function createClient(IndividualClient $ic, UserRepository $userRepository, RoleRepository $roleRepository, UserPasswordHasherInterface $userPasswordHasher): void
+    {
+        $email = (string) $ic->getEmail();
+        $username = strstr($email, '@', true);
+        if ((bool) $username) {
+            $investorUser = $userRepository->findOneBy(['username' => $username]);
+            if (is_null($investorUser)) {
+                /** @var Role $clientRole */
+                $clientRole = $roleRepository->findOneBy(['name' => Role::ROLE_CLIENT]);
+
+                $user = new User();
+                $user->setPerson($ic->getPerson());
+                $user->setUsername($username);
+                $user->setEmail($email);
+                $user->setPassword($username);
+                $user->setPhone($ic->getPhone());
+                $user->addRole($clientRole);
+                $user->changePassword($userPasswordHasher);
+                $user->deactivate();
+
+                $userRepository->save($user, true);
+            }
+        }
+    }
 }

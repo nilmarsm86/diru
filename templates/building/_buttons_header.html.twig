@@ -164,12 +164,14 @@
         </div>
     {% endif %}
 
-    {% if building.isNew() is not null and building.hasReply() === false %}
-        <a class="btn btn-sm position-relative btn-primary" title="Resetear"
-           data-bs-toggle="modal" data-bs-target="#confirm_reset">
-            {{ ux_icon('ix:reset', {class:'bi'}) }}
-            Resetear
-        </a>
+    {% if is_granted(constant('App\\Entity\\Role::ROLE_PLANNER')) %}
+        {% if building.isNew() is not null and building.hasReply() === false %}
+            <a class="btn btn-sm position-relative btn-primary" title="Resetear"
+               data-bs-toggle="modal" data-bs-target="#confirm_reset">
+                {{ ux_icon('ix:reset', {class:'bi'}) }}
+                Resetear
+            </a>
+        {% endif %}
     {% endif %}
 
     {% if building.id is not null %}

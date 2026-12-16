@@ -177,4 +177,9 @@ class Land
 
         return $this;
     }
+
+    public function getHectare(): float
+    {
+        return $this->getLandArea() / 10000;
+    }
 }

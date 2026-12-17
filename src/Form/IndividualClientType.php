@@ -108,6 +108,7 @@ class IndividualClientType extends AbstractType
                 'label' => 'Es inversor',
                 'mapped' => false,
                 'required' => false,
+                'row_attr' => ['style' => 'padding-top:0.6rem', 'class' => 'mb-0'],
             ]);
         }
     }

@@ -69,7 +69,11 @@
     </details>
 
     {% if form.isInvestor is defined %}
-        {{ form_row(form.isInvestor) }}
+        <details open class="collection">
+            <summary class="collection" style="display: none">
+            </summary>
+            {{ form_row(form.isInvestor) }}
+        </details>
     {% endif %}
 
     <div class="row mb-3">

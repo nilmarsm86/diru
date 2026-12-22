@@ -100,12 +100,13 @@ final class SubSystemController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[Route('/{id}', name: 'app_sub_system_delete', methods: ['POST'])]
-    public function delete(Request $request, SubSystem $subSystem, SubSystemRepository $subSystemRepository, CrudActionService $crudActionService, Floor $floor): Response
+    #[Route('/{id}/{floor}/{reply}', name: 'app_sub_system_delete', methods: ['POST'])]
+    public function delete(Request $request, SubSystem $subSystem, SubSystemRepository $subSystemRepository, CrudActionService $crudActionService, Floor $floor, bool $reply = false): Response
     {
         $successMsg = 'Se ha eliminado el subsistema.';
         $response = $crudActionService->deleteAction($request, $subSystemRepository, $subSystem, $successMsg, 'app_sub_system_index', [
             'floor' => $floor->getId(),
+            'reply' => $reply,
         ]);
         if ($response instanceof RedirectResponse) {
             $this->addFlash('success', $successMsg);

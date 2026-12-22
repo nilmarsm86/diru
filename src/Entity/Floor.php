@@ -147,12 +147,12 @@ class Floor implements MeasurementDataInterface
 
         $isNew = (bool) $this->getBuilding()->isNew();
         $landArea = (float) $this->getBuilding()->getLandArea();
-        //                $occupiedArea = (float) $this->getBuilding()->getOccupiedArea();
+        $occupiedArea = (float) $this->getBuilding()->getOccupiedArea();
         $landOccupiedArea = (float) $this->getBuilding()->getLand()?->getOccupiedArea();
 
-        //        if ($this->getTotalArea() > $occupiedArea) {
-        //            return $landArea - $this->getTotalArea();
-        //        }
+        if ($this->getTotalArea() > $occupiedArea) {
+            return $landArea - $this->getTotalArea();
+        }
 
         $groundFloorTotalArea = $this->getBuilding()->getGroundFloor()?->getTotalArea() ?? 0;
 
@@ -521,12 +521,11 @@ class Floor implements MeasurementDataInterface
             return true;
         }
 
-        if (!$this->isFullyOccupied()) {
-            return true;
-        }
-
         //        $share = (true === $this->notWallArea()) || (false === $this->allLocalsAreClassified()) || (false === $this->isFullyOccupied());
         if ($this->isOriginal()) {
+            if (!$this->isFullyOccupied()) {
+                return true;
+            }
             //            return $share || false === $this->hasOriginalLocals();
             if (!$this->hasOriginalLocals()) {
                 return true;
@@ -540,7 +539,7 @@ class Floor implements MeasurementDataInterface
         //        return $share || false === $this->hasReplyLocals() || false === $this->allLocalsHasConstructiveAction();
 
         if (!$this->allLocalsHasConstructiveAction()) {
-            dump('allLocalsHasConstructiveAction');
+            // dump('allLocalsHasConstructiveAction');
 
             return true;
         }
@@ -617,6 +616,19 @@ class Floor implements MeasurementDataInterface
         /** @var SubSystem $subsystem */
         foreach ($subsystems as $subsystem) {
             $locals += $subsystem->getUsefullAreaLocalsAmount();
+        }
+
+        return $locals;
+    }
+
+    public function getUsefullAreasAmount(): int
+    {
+        $locals = 0;
+        $subsystems = ($this->isOriginal()) ? $this->getOriginalSubsystems() : $this->getReplySubsystems();
+
+        /** @var SubSystem $subsystem */
+        foreach ($subsystems as $subsystem) {
+            $locals += $subsystem->getUsefullAreasAmount();
         }
 
         return $locals;

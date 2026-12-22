@@ -211,6 +211,18 @@ class SubSystem implements MeasurementDataInterface, MoneyInterface
         return $usefullAreaLocalsAmount;
     }
 
+    public function getUsefullAreasAmount(): int
+    {
+        $usefullAreaLocalsAmount = 0;
+        $locals = ($this->isOriginal()) ? $this->getOriginalLocals() : $this->getReplyLocals();
+
+        foreach ($locals as $local) {
+            ++$usefullAreaLocalsAmount;
+        }
+
+        return $usefullAreaLocalsAmount;
+    }
+
     public function getWallAreaLocalsAmount(): int
     {
         $wallAreaLocalsAmount = 0;
@@ -578,10 +590,12 @@ class SubSystem implements MeasurementDataInterface, MoneyInterface
 
     public function hasErrors(): bool
     {
-        $share = (false === $this->allLocalsAreClassified()) || $this->notWallArea() || (false === $this->isFullyOccupied());
         if ($this->isOriginal()) {
+            $share = (false === $this->allLocalsAreClassified()) || $this->notWallArea() || (false === $this->isFullyOccupied());
+
             return $share;
         }
+        $share = (false === $this->allLocalsAreClassified()) || $this->notWallArea();
 
         return $share || false === $this->allLocalsHasConstructiveAction();
     }

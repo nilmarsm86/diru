@@ -1,4 +1,5 @@
 {# TODO: refactorizar #}
+{# TODO: refactorizar #}
 
 {% set msgUnassignedSpace = 'Queda espacio sin asignar.' %}
 
@@ -48,9 +49,9 @@
                             {{ building.land.getFreeArea()|number_format(2) }}m<sup>2</sup>
                         {% endif %}
                     </li>
-                    <li {% if (building.getUnassignedArea() > 0) %}style="color:#d14451"{% endif %}>
+                    <li {% if (building.getUnassignedArea(reply ? false : true) > 0) %}style="color:#d14451"{% endif %}>
                         <strong>Sin Asignar:</strong>
-                        {{ building.getUnassignedArea()|number_format(2) }}m<sup>2</sup>
+                        {{ building.getUnassignedArea(reply ? false : true)|number_format(2) }}m<sup>2</sup>
                     </li>
                 </ul>
             </div>
@@ -267,7 +268,7 @@
                         {# Area Total de Piso #}
                         <td>
                             {% if floor.isFullyOccupied() %}
-                                {% if floor.building.groundFloor.getTotalArea() < floor.getTotalArea() %}
+                                {% if floor.building.getGroundFloor(reply).getTotalArea() < floor.getTotalArea() %}
                                     <span class="text-danger" data-bs-toggle="tooltip"
                                           data-bs-title="Esta planta tiene un A.T.P mayor que la Planta Baja."
                                           data-bs-custom-class="danger-tooltip" style="cursor: pointer">
@@ -418,7 +419,7 @@
 
             {% block tableFooter %}
                 <tr>
-                    <th colspan="3">Resumen del inmueble:</th>
+                    <th colspan="4">Resumen del inmueble:</th>
                     <th>{{ building.getUsefulArea(not reply)|number_format(2) }}</th>
                     <th>{{ building.getWallArea(not reply)|number_format(2) }}</th>
                     <th>{{ building.getEmptyArea(not reply)|number_format(2) }}</th>
@@ -438,7 +439,7 @@
                     {% if reply or building.isNew() %}
                         <th>{{ money(building.getPrice()) }}</th>
                     {% endif %}
-                    <th class="text-end">CUS: {{ building.getCus(not reply)|number_format(2) }}</th>
+                    <th class="text-end">{#  CUS: {{ building.getCus(not reply)|number_format(2) }}#}</th>
                 </tr>
             {% endblock %}
 
@@ -470,10 +471,10 @@
             <tbody>
             <tr>
                 <th>Plantas:</th>
-                <td>{{ building.getFloorsAmount() }}</td>
+                <td>{{ building.getFloorsAmount(reply) }}</td>
 
                 <th>Subsistemas:</th>
-                <td>{{ building.getSubsystemsAmount() }}</td>
+                <td>{{ building.getSubsystemsAmount(reply) }}</td>
             </tr>
 
             <tr>
@@ -489,7 +490,7 @@
                 <td>{{ building.getCus(not reply)|number_format(2) }}</td>
 
                 <th>COS:</th>
-                <td>{{ building.getCos()|number_format(2) }} %</td>
+                <td>{{ building.getCos(reply)|number_format(2) }} %</td>
             </tr>
             </tbody>
         </table>

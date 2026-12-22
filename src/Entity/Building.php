@@ -971,11 +971,12 @@ class Building implements MeasurementDataInterface
         return $this->getTotalArea($original) / (float) $this->getLandArea();
     }
 
-    public function getCos(): string
+    public function getCos(?bool $reply = null): string
     {
         if ((bool) $this->isNew() && 0.0 === $this->getLand()?->getOccupiedArea()) {
             $groundFloor = null;
-            $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+            //            $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+            $floors = $this->filterFloors($reply);
 
             foreach ($floors as $floor) {
                 if ((bool) $floor->isGroundFloor()) {
@@ -997,8 +998,11 @@ class Building implements MeasurementDataInterface
         } else {
             $landArea = $this->getLand()->getLandArea();
         }
+        if (null === $reply) {
+            return number_format((float) $this->getLand()?->getOccupiedArea() * 100 / $landArea, 2);
+        }
 
-        return number_format((float) $this->getLand()?->getOccupiedArea() * 100 / $landArea, 2);
+        return number_format((float) $this->getATP($reply) * 100 / $landArea, 2);
     }
 
     public function canReply(): bool
@@ -1031,7 +1035,7 @@ class Building implements MeasurementDataInterface
     /**
      * @return array<int>
      */
-    public function getAmountTechnicalStatus(): array
+    public function getAmountTechnicalStatus(?bool $reply = null): array
     {
         $undefined = 0;
         $critical = 0;
@@ -1039,7 +1043,8 @@ class Building implements MeasurementDataInterface
         $regular = 0;
         $good = 0;
 
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         foreach ($floors as $floor) {
             //            list($goodState, $regularState, $badState, $crititalState, $undefinedState) = $floor->getAmountTechnicalStatus(!$this->hasReply());
@@ -1069,7 +1074,7 @@ class Building implements MeasurementDataInterface
     /**
      * @return array<float>
      */
-    public function getAmountMeterTechnicalStatus(): array
+    public function getAmountMeterTechnicalStatus(?bool $reply = null): array
     {
         $undefined = 0;
         $critical = 0;
@@ -1077,7 +1082,8 @@ class Building implements MeasurementDataInterface
         $regular = 0;
         $good = 0;
 
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         foreach ($floors as $floor) {
             $buildingAmountMeterTechnicalStatus = $floor->getAmountMeterTechnicalStatus();
@@ -1147,7 +1153,7 @@ class Building implements MeasurementDataInterface
             }
         }
 
-        return $this->notWallArea() || (false === $this->hasOriginalLocals()) || (false === $this->allLocalsAreClassified()) || (false === $this->isFullyOccupied($original) || (false === $this->correctATPInFloors()));
+        return $this->notWallArea() || (false === $this->hasOriginalLocals()) || (false === $this->allLocalsAreClassified()) || (false === $this->isFullyOccupied($original) || (false === $this->correctATPInFloors(!$original)));
     }
 
     public function getPopulation(): ?int
@@ -1242,11 +1248,12 @@ class Building implements MeasurementDataInterface
         }
     }
 
-    public function getLocalsAmount(bool $reply = false): int
+    public function getLocalsAmount(?bool $reply = null): int
     {
         $locals = 0;
 
-        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1256,11 +1263,12 @@ class Building implements MeasurementDataInterface
         return $locals;
     }
 
-    public function getUsefullAreaLocalsAmount(bool $reply = false): int
+    public function getUsefullAreaLocalsAmount(?bool $reply = null): int
     {
         $locals = 0;
 
-        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1270,11 +1278,27 @@ class Building implements MeasurementDataInterface
         return $locals;
     }
 
-    public function getWallAreaLocalsAmount(bool $reply = false): int
+    public function getUsefullAreasAmount(?bool $reply = null): int
     {
         $locals = 0;
 
-        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
+
+        /** @var Floor $floor */
+        foreach ($floors as $floor) {
+            $locals += $floor->getUsefullAreasAmount();
+        }
+
+        return $locals;
+    }
+
+    public function getWallAreaLocalsAmount(?bool $reply = null): int
+    {
+        $locals = 0;
+
+        //        $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1284,10 +1308,11 @@ class Building implements MeasurementDataInterface
         return $locals;
     }
 
-    public function getAmountMeters(): ?float
+    public function getAmountMeters(?bool $reply = null): ?float
     {
         $total = 0;
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1297,17 +1322,20 @@ class Building implements MeasurementDataInterface
         return $total;
     }
 
-    public function getFloorsAmount(): int
+    public function getFloorsAmount(?bool $reply = null): int
     {
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
+        // dump($floors);
 
         return $floors->count();
     }
 
-    public function getSubsystemsAmount(): int
+    public function getSubsystemsAmount(?bool $reply = null): int
     {
         $subsystems = 0;
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1437,13 +1465,14 @@ class Building implements MeasurementDataInterface
         return $price;
     }
 
-    public function getConstructivePrice(): int|float
+    public function getConstructivePrice(?bool $reply = null): int|float
     {
         if (0 === $this->getFloorsAmount()) {
             return 0;
         }
 
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         $price = 0;
         /** @var Floor $floor */
@@ -1786,10 +1815,11 @@ class Building implements MeasurementDataInterface
         return $this->getConstructionRealValue() / 100 / $this->getTotalArea();
     }
 
-    public function getConstructiveSystem(): string
+    public function getConstructiveSystem(?bool $reply = null): string
     {
         $constructiveSystems = [];
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        //        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         if (0 === count($floors)) {
             return '';
@@ -1827,9 +1857,9 @@ class Building implements MeasurementDataInterface
         $this->addDraftmanCorporateEntityBuilding($draftmanCorporateEntityBuilding);
     }
 
-    public function getATP(): float
+    public function getATP(?bool $reply = null): float
     {
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1841,9 +1871,9 @@ class Building implements MeasurementDataInterface
         return 0;
     }
 
-    public function getGroundFloor(): ?Floor
+    public function getGroundFloor(?bool $reply = null): ?Floor
     {
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1870,12 +1900,13 @@ class Building implements MeasurementDataInterface
         return false;
     }
 
-    public function getTechnicalStatus(): string
+    public function getTechnicalStatus(?bool $reply = null): string
     {
         $technicalStatus = 0;
         $amountFloor = 0;
         $amountNetworkConecction = 0;
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+
+        $floors = $this->filterFloors($reply);
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1900,10 +1931,15 @@ class Building implements MeasurementDataInterface
         return TechnicalStatus::getLabelFrom((string) $status);
     }
 
-    public function correctATPInFloors(): bool
+    public function correctATPInFloors(?bool $reply = null): bool
     {
-        $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
-        $groundFloor = $this->getGroundFloor();
+        if (null === $reply) {
+            $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+            $groundFloor = $this->getGroundFloor();
+        } else {
+            $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+            $groundFloor = $this->getGroundFloor($reply);
+        }
 
         /** @var Floor $floor */
         foreach ($floors as $floor) {
@@ -1915,5 +1951,16 @@ class Building implements MeasurementDataInterface
         }
 
         return true;
+    }
+
+    private function filterFloors(?bool $reply): ArrayCollection
+    {
+        if (null === $reply) {
+            $floors = (false === $this->hasReply()) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        } else {
+            $floors = (false === $reply) ? $this->getOriginalFloors() : $this->getReplyFloors();
+        }
+
+        return $floors;
     }
 }

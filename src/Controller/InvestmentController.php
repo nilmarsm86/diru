@@ -24,7 +24,7 @@ final class InvestmentController extends AbstractController
      * @throws SyntaxError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route(name: 'app_investment_index', methods: ['GET'])]
     public function index(Request $request, InvestmentRepository $investmentRepository, CrudActionService $crudActionService): Response
     {
@@ -36,7 +36,7 @@ final class InvestmentController extends AbstractController
      * @throws SyntaxError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/new', name: 'app_investment_new', methods: ['GET', 'POST'])]
     public function new(Request $request, CrudActionService $crudActionService): Response
     {
@@ -64,7 +64,7 @@ final class InvestmentController extends AbstractController
      * @throws RuntimeError
      * @throws LoaderError
      */
-    #[IsGranted(Role::ROLE_DRAFTSMAN)]
+    #[IsGranted(Role::ROLE_PLANNER)]
     #[Route('/{id}/edit', name: 'app_investment_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Investment $investment, CrudActionService $crudActionService): Response
     {

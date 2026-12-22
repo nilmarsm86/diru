@@ -9,11 +9,15 @@ use App\Entity\IndividualClient;
 use App\Entity\Investment;
 use App\Entity\Planner;
 use App\Entity\Project;
+use App\Entity\Role;
 use App\Form\Types\EntityPlusType;
 use App\Form\Types\ProjectStateEnumType;
 use App\Form\Types\TrixEditorType;
 use App\Repository\EnterpriseClientRepository;
 use App\Repository\IndividualClientRepository;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -35,6 +39,7 @@ class ProjectType extends AbstractType
         private readonly RouterInterface $router,
         private readonly IndividualClientRepository $individualClientRepository,
         private readonly EnterpriseClientRepository $enterpriseClientRepository,
+        private readonly UserRepository $userRepository,
     ) {
     }
 
@@ -180,8 +185,18 @@ class ProjectType extends AbstractType
 
                     return $person?->getFullName();
                 },
+                //                'choice_filter' => function (IndividualClient $individualClient) {
+                //                    $email = $individualClient->getEmail();
+                //                    $user = $this->userRepository->findOneBy(['email' => $email]);
+                //                    $roles = $user->getRoles();
+                //                    if (in_array(Role::ROLE_INVESTOR, $roles)) {
+                //                        return true;
+                //                    }
+                //                    return false;
+                //                },
+                //                'query_builder' => $this->getIndividualClientQueryBuilder(),
                 'mapped' => false,
-                'label' => 'Persona natural',
+                'label' => 'Persona natural:',
                 'data' => $project->getIndividualClient($this->individualClientRepository),
 
                 'detail' => true,
@@ -228,5 +243,10 @@ class ProjectType extends AbstractType
                 'modify_id' => 'modal-load',
                 'modify_url' => $this->router->generate('app_enterprise_client_edit', ['id' => 0, 'state' => 'modal', 'modal' => 'modal-load']),
             ]);
+    }
+
+    private function getIndividualClientQueryBuilder(): \Closure
+    {
+        return fn (EntityRepository $re): QueryBuilder => $this->individualClientRepository->findAll();
     }
 }

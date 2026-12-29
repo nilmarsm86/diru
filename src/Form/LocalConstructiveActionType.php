@@ -111,6 +111,7 @@ class LocalConstructiveActionType extends AbstractType
                 'modal' => 'modal-load',
                 'screen' => 'modal',
                 'amount' => 100,
+                'filter' => $currency,
             ]),
 
             'add' => true,
@@ -121,6 +122,7 @@ class LocalConstructiveActionType extends AbstractType
                 'modal' => 'modal-load',
                 'screen' => 'modal',
                 'amount' => 100,
+                'filter' => $currency,
             ]),
         ]);
     }

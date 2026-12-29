@@ -59,6 +59,7 @@ class IteRepository extends ServiceEntityRepository implements FilterInterface
             $predicate = 'i.min LIKE :filter ';
             $predicate .= 'OR i.max LIKE :filter ';
             $predicate .= 'OR i.yearReference LIKE :filter ';
+            $predicate .= 'OR mu.code LIKE :filter ';
             if ($place) {
                 $predicate .= 'OR c.name LIKE :filter ';
                 $predicate .= 'OR cou.name LIKE :filter ';

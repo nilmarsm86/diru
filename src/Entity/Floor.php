@@ -175,7 +175,8 @@ class Floor implements MeasurementDataInterface
         }
 
         if ((bool) $this->building?->hasReply()) {
-            $result = (($isNew) ? $groundFloorTotalArea : $groundFloorTotalArea) - $this->getTotalArea();
+            //            $result = (($isNew) ? $groundFloorTotalArea : $groundFloorTotalArea) - $this->getTotalArea();
+            $result = $groundFloorTotalArea - $this->getTotalArea();
             if ($result < 0) {
                 return 0;
             }

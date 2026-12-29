@@ -9,15 +9,15 @@ use App\Entity\IndividualClient;
 use App\Entity\Investment;
 use App\Entity\Planner;
 use App\Entity\Project;
-use App\Entity\Role;
+// use App\Entity\Role;
 use App\Form\Types\EntityPlusType;
 use App\Form\Types\ProjectStateEnumType;
 use App\Form\Types\TrixEditorType;
 use App\Repository\EnterpriseClientRepository;
 use App\Repository\IndividualClientRepository;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\QueryBuilder;
+// use App\Repository\UserRepository;
+// use Doctrine\ORM\EntityRepository;
+// use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -39,7 +39,8 @@ class ProjectType extends AbstractType
         private readonly RouterInterface $router,
         private readonly IndividualClientRepository $individualClientRepository,
         private readonly EnterpriseClientRepository $enterpriseClientRepository,
-        private readonly UserRepository $userRepository,
+        /* @SuppressWarnings(PHPMD.UnusedFormalParameter) */
+        //        private UserRepository $userRepository,
     ) {
     }
 
@@ -245,8 +246,8 @@ class ProjectType extends AbstractType
             ]);
     }
 
-    private function getIndividualClientQueryBuilder(): \Closure
-    {
-        return fn (EntityRepository $re): QueryBuilder => $this->individualClientRepository->findAll();
-    }
+    //    private function getIndividualClientQueryBuilder(): \Closure
+    //    {
+    //        return fn (EntityRepository $re): QueryBuilder => $this->individualClientRepository->findAll();
+    //    }
 }

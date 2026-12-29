@@ -1002,7 +1002,7 @@ class Building implements MeasurementDataInterface
             return number_format((float) $this->getLand()?->getOccupiedArea() * 100 / $landArea, 2);
         }
 
-        return number_format((float) $this->getATP($reply) * 100 / $landArea, 2);
+        return number_format($this->getATP($reply) * 100 / $landArea, 2);
     }
 
     public function canReply(): bool
@@ -1153,7 +1153,17 @@ class Building implements MeasurementDataInterface
             }
         }
 
-        return $this->notWallArea() || (false === $this->hasOriginalLocals()) || (false === $this->allLocalsAreClassified()) || (false === $this->isFullyOccupied($original) || (false === $this->correctATPInFloors(!$original)));
+        if (null !== $original) {
+            $notOriginal = !$original;
+        } else {
+            $notOriginal = null;
+        }
+
+        return $this->notWallArea()
+            || (false === $this->hasOriginalLocals())
+            || (false === $this->allLocalsAreClassified())
+            || (false === $this->isFullyOccupied($original)
+            || (false === $this->correctATPInFloors($notOriginal)));
     }
 
     public function getPopulation(): ?int
@@ -1953,6 +1963,9 @@ class Building implements MeasurementDataInterface
         return true;
     }
 
+    /**
+     * @return ArrayCollection<int, Floor>
+     */
     private function filterFloors(?bool $reply): ArrayCollection
     {
         if (null === $reply) {

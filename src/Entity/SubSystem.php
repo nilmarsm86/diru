@@ -216,9 +216,10 @@ class SubSystem implements MeasurementDataInterface, MoneyInterface
         $usefullAreaLocalsAmount = 0;
         $locals = ($this->isOriginal()) ? $this->getOriginalLocals() : $this->getReplyLocals();
 
-        foreach ($locals as $local) {
-            ++$usefullAreaLocalsAmount;
-        }
+        //        foreach ($locals as $local) {
+        //            ++$usefullAreaLocalsAmount;
+        //        }
+        $usefullAreaLocalsAmount = count($locals);
 
         return $usefullAreaLocalsAmount;
     }
